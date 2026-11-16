@@ -17,6 +17,7 @@ import api, { apiError } from '../services/api'
 import { fmtDate, scoreTone } from '../services/utils'
 import ScoreCard from '../components/ScoreCard'
 import JobMatchRanking from '../components/JobMatchRanking'
+import PipelineManager from '../components/PipelineManager'
 import { ScoreTrend } from '../components/SkillChart'
 import { EmptyState, ErrorBanner, LoadingBlock, ProgressBar, ScoreRing, StatCard } from '../components/ui'
 
@@ -305,6 +306,8 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      <PipelineManager />
 
       <div className="flex items-center justify-center gap-2 rounded-2xl border border-ink-200/70 bg-white/60 px-4 py-3 text-center text-[11px] text-ink-400">
         <GraduationCap className="h-3.5 w-3.5" />

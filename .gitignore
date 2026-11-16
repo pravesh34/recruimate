@@ -25,3 +25,7 @@ npm-debug.log*
 .DS_Store
 .idea/
 .vscode/
+
+# Generated reports and scratch renders
+output/
+tmp/

@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from .api import (
     account,
     auth,
+    chatbot,
     compatibility,
     dashboard,
     interviews,
@@ -103,7 +104,7 @@ def health():
     }
 
 
-for module in (auth, resume, jobs, jobs_cli, compatibility, skill_gaps, interviews, providers, dashboard, pipeline, account):
+for module in (auth, resume, jobs, jobs_cli, compatibility, skill_gaps, interviews, providers, dashboard, pipeline, account, chatbot):
     app.include_router(module.router)
 
 

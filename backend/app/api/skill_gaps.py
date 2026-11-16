@@ -12,26 +12,28 @@ from ..database.models import (
     SkillGapReport,
     get_db,
 )
+from ..agents.gap_analysis_agent import GapAnalysisAgent
+from ..gateway import GatewayManager
 from ..schemas import CompatibilityReport as CompatibilitySchema
-from ..services.roadmap_service import generate_roadmap
 from .compatibility import gap_to_dict, persist_gap
-from .deps import get_current_user, iso
+from .deps import get_current_user, get_gateway, iso
 from .schemas import GapForJobRequest, GapGenerateRequest, PoolGapGenerateRequest, TaskUpdateRequest
 
 router = APIRouter(prefix="/api/skill-gaps", tags=["skill gaps"])
 
 
 @router.post("/generate")
-def generate_gap(
+async def generate_gap(
     payload: GapGenerateRequest,
     db: Session = Depends(get_db),
+    gateway: GatewayManager = Depends(get_gateway),
     user=Depends(get_current_user),
 ):
     compatibility = db.get(CompatibilityReport, payload.compatibility_id)
     if not compatibility or compatibility.user_id != user.id:
         raise HTTPException(404, "Compatibility report not found.")
     report = CompatibilitySchema.model_validate(compatibility.report or {})
-    gap = generate_roadmap(report)
+    gap, _, _ = await GapAnalysisAgent(gateway).analyze(report)
     record = persist_gap(db, user.id, compatibility.id, gap)
     return gap_to_dict(record)
 
@@ -75,9 +77,10 @@ def update_task(
 
 
 @router.post("/generate-for-pool")
-def generate_gap_for_pool(
+async def generate_gap_for_pool(
     payload: PoolGapGenerateRequest,
     db: Session = Depends(get_db),
+    gateway: GatewayManager = Depends(get_gateway),
     user=Depends(get_current_user),
 ):
     """One combined plan of approach for the whole target job pool.
@@ -92,7 +95,6 @@ def generate_gap_for_pool(
         resolve_resume,
         skill_unlocks,
     )
-    from ..services.roadmap_service import generate_roadmap
     from ..database.models import JobAnalysis, JobPosting
 
     resume = resolve_resume(db, user.id, payload.resume_id)
@@ -147,7 +149,7 @@ def generate_gap_for_pool(
     db.add(record)
     db.flush()
 
-    gap = generate_roadmap(report, limit=payload.max_skills)
+    gap, _, _ = await GapAnalysisAgent(gateway).analyze(report, limit=payload.max_skills)
     record_gap = persist_gap(db, user.id, record.id, gap)
     return {
         **gap_to_dict(record_gap),
@@ -167,9 +169,10 @@ def get_gap(gap_id: int, db: Session = Depends(get_db), user=Depends(get_current
 
 
 @router.post("/generate-for-job")
-def generate_gap_for_job(
+async def generate_gap_for_job(
     payload: GapForJobRequest,
     db: Session = Depends(get_db),
+    gateway: GatewayManager = Depends(get_gateway),
     user=Depends(get_current_user),
 ):
     """Build a plan of approach (roadmap) against a target-pool posting.
@@ -239,7 +242,7 @@ def generate_gap_for_job(
     db.add(record)
     db.flush()
 
-    gap = generate_roadmap(report)
+    gap, _, _ = await GapAnalysisAgent(gateway).analyze(report)
     record_gap = persist_gap(db, user.id, record.id, gap)
     return {
         **gap_to_dict(record_gap),

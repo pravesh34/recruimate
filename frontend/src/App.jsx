@@ -1,33 +1,39 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
-import Login from './pages/Login'
-import Dashboard from './pages/Dashboard'
-import JobSearch from './pages/JobSearch'
-import ResumeAnalysis from './pages/ResumeAnalysis'
-import Profile from './pages/Profile'
-import JobCompatibility from './pages/JobCompatibility'
-import SkillGap from './pages/SkillGap'
-import Pipeline from './pages/Pipeline'
-import Tailor from './pages/Tailor'
-import InterviewPrep from './pages/InterviewPrep'
-import MockInterview from './pages/MockInterview'
-import Analytics from './pages/Analytics'
-import Settings from './pages/Settings'
+import ChatbotWidget from './components/ChatbotWidget'
 import { AuthProvider, useAuth } from './services/auth'
 import { LoadingBlock } from './components/ui'
 
+const Login = lazy(() => import('./pages/Login'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const ResumeAnalysis = lazy(() => import('./pages/ResumeAnalysis'))
+const JobSearch = lazy(() => import('./pages/JobSearch'))
+const Profile = lazy(() => import('./pages/Profile'))
+const JobCompatibility = lazy(() => import('./pages/JobCompatibility'))
+const SkillGap = lazy(() => import('./pages/SkillGap'))
+const Tailor = lazy(() => import('./pages/Tailor'))
+const InterviewPrep = lazy(() => import('./pages/InterviewPrep'))
+const MockInterview = lazy(() => import('./pages/MockInterview'))
+const Analytics = lazy(() => import('./pages/Analytics'))
+const Settings = lazy(() => import('./pages/Settings'))
+
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   useEffect(() => {
+    if (hash) {
+      requestAnimationFrame(() => document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' }))
+      return
+    }
     window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [pathname])
+  }, [pathname, hash])
   return null
 }
 
 function RequireAuth({ children }) {
-  const { user, loading, authEnabled } = useAuth()
+  const { user, loading, authEnabled, authCheckFailed } = useAuth()
   if (loading) return <LoadingBlock label="Checking your session…" />
+  if (authCheckFailed) return <div className="mx-auto mt-16 max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">RecruiMate could not reach the backend. Start the backend and refresh this page.</div>
   // When auth is off the app runs in trusted-local mode, so let everyone in.
   if (!authEnabled) return children
   if (!user) return <Navigate to="/login" replace />
@@ -39,6 +45,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <ScrollToTop />
+        <Suspense fallback={<LoadingBlock label="Loading page…" />}>
         <Routes>
           <Route path="login" element={<Login />} />
           <Route
@@ -50,7 +57,7 @@ export default function App() {
           >
             <Route index element={<Dashboard />} />
             <Route path="jobs" element={<JobSearch />} />
-            <Route path="pipeline" element={<Pipeline />} />
+            <Route path="pipeline" element={<Navigate to="/#application-pipeline" replace />} />
             <Route path="tailor/:jobId" element={<Tailor />} />
             <Route path="resume" element={<ResumeAnalysis />} />
             <Route path="profile" element={<Profile />} />
@@ -64,6 +71,8 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
+        </Suspense>
+        <ChatbotWidget openByDefault={false} />
       </BrowserRouter>
     </AuthProvider>
   )

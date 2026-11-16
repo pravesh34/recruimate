@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from ..agents.compatibility_agent import CompatibilityAgent
+from ..agents.gap_analysis_agent import GapAnalysisAgent
 from ..agents.job_agent import JobAgent
 from ..database.models import (
     CompatibilityReport,
@@ -20,7 +21,6 @@ from ..database.models import (
 from ..gateway import GatewayManager
 from ..graph.workflow import SupervisorAgent
 from ..schemas import CandidateProfile, JobProfile
-from ..services.roadmap_service import generate_roadmap
 from .deps import get_current_user, get_gateway, iso
 from .schemas import AnalysisRunRequest, CompatibilityAnalyzeRequest, JobMatch
 
@@ -224,7 +224,7 @@ async def analyze_compatibility(
 
     gap_payload = None
     if payload.run_gap_analysis:
-        gap = generate_roadmap(report)
+        gap, _, _ = await GapAnalysisAgent(gateway).analyze(report)
         gap_record = persist_gap(db, user.id, record.id, gap)
         gap_payload = gap_to_dict(gap_record)
 

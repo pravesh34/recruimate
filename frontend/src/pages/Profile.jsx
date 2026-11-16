@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Award,
-  BriefcaseBusiness,
+  AlertTriangle,
   CheckCircle2,
   FileText,
   FolderOpen,
   GraduationCap,
+  Lightbulb,
   Mail,
   MapPin,
   Phone,
@@ -14,6 +15,7 @@ import {
   Target,
   Upload,
   UserRound,
+  XCircle,
 } from 'lucide-react'
 import api, { apiError } from '../services/api'
 import { classNames, fmtDate, initials } from '../services/utils'
@@ -34,7 +36,6 @@ export default function Profile() {
   const [resumes, setResumes] = useState([])
   const [analyses, setAnalyses] = useState([])
   const [pool, setPool] = useState([])
-  const [pipeline, setPipeline] = useState([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -47,13 +48,11 @@ export default function Profile() {
       api.listResumes(),
       api.listCompatibility(),
       api.listPool(),
-      api.listPipeline(),
-    ]).then(([res, resList, comp, poolRes, pipe]) => {
+    ]).then(([res, resList, comp, poolRes]) => {
       if (res.status === 'fulfilled') setResume(res.value)
       if (resList.status === 'fulfilled') setResumes(resList.value || [])
       if (comp.status === 'fulfilled') setAnalyses(comp.value || [])
       if (poolRes.status === 'fulfilled') setPool(poolRes.value?.jobs || [])
-      if (pipe.status === 'fulfilled') setPipeline(pipe.value?.entries || [])
       setLoading(false)
     })
   }, [])
@@ -429,26 +428,6 @@ export default function Profile() {
             </Link>
           </section>
 
-          {pipeline.length > 0 && (
-            <section className="card card-pad">
-              <SectionHeading title="Applications I'm tracking" />
-              <ul className="space-y-2">
-                {pipeline.slice(0, 6).map((entry) => (
-                  <li key={entry.id} className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-ink-800">{entry.title}</p>
-                      <p className="text-xs text-ink-400">{entry.company || '—'}</p>
-                    </div>
-                    <span className="chip text-[10px]">{entry.status}</span>
-                  </li>
-                ))}
-              </ul>
-              <Link to="/pipeline" className="btn btn-sm mt-3 w-full justify-center">
-                <BriefcaseBusiness className="h-3 w-3" /> Open pipeline
-              </Link>
-            </section>
-          )}
-
           {!resume && (
             <EmptyState
               icon={UserRound}
@@ -466,6 +445,65 @@ export default function Profile() {
           <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-400">
             <Sparkles className="h-3 w-3" /> Extracted from your uploaded résumé — edit by uploading a new version.
           </p>
+        </section>
+      )}
+
+      {/* Strengths */}
+      {(profile?.resume_strengths?.length ?? 0) > 0 && (
+        <section className="card card-pad">
+          <SectionHeading title="Strengths" />
+          <ul className="space-y-2">
+            {(profile.resume_strengths || []).map((item, i) => (
+              <li key={i} className="flex gap-2 text-xs leading-relaxed text-ink-600">
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" /> {item}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Weaknesses */}
+      {(profile?.resume_weaknesses?.length ?? 0) > 0 && (
+        <section className="card card-pad">
+          <SectionHeading title="Weaknesses to fix" />
+          <ul className="space-y-2">
+            {(profile.resume_weaknesses || []).map((item, i) => (
+              <li key={i} className="flex gap-2 text-xs leading-relaxed text-ink-600">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" /> {item}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Improvement suggestions */}
+      {(profile?.improvement_suggestions?.length ?? 0) > 0 && (
+        <section className="card card-pad bg-gradient-to-br from-brand-50 to-violet-50/60">
+          <SectionHeading title="Improvement suggestions" />
+          <ul className="space-y-2">
+            {(profile.improvement_suggestions || []).map((item, i) => (
+              <li key={i} className="flex gap-2 text-xs leading-relaxed text-ink-700">
+                <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> {item}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 rounded-xl bg-white/70 px-3 py-2 text-[11px] leading-relaxed text-ink-500">
+            Suggestions never invent experience. Rewrite with what you actually did, using action → tool → result.
+          </p>
+        </section>
+      )}
+
+      {/* Not detected */}
+      {(profile?.unknown_fields?.length ?? 0) > 0 && (
+        <section className="card card-pad">
+          <SectionHeading title="Not detected" />
+          <div className="flex flex-wrap gap-1.5">
+            {profile.unknown_fields.map((field) => (
+              <span key={field} className="chip chip-red">
+                <XCircle className="h-3 w-3" /> {field}
+              </span>
+            ))}
+          </div>
         </section>
       )}
     </div>

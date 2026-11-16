@@ -7,6 +7,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [authEnabled, setAuthEnabled] = useState(false)
+  const [authCheckFailed, setAuthCheckFailed] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -23,8 +24,12 @@ export function AuthProvider({ children }) {
             tokens.clear()
           }
         }
-      } catch {
-        // Backend offline or auth disabled: fall back to trusted-local mode.
+      } catch (error) {
+        // Only a transport failure means the backend is unreachable. An HTTP
+        // error (e.g. a missing API token) is a different problem and must not
+        // be reported as "backend down".
+        const noResponse = !error?.response
+        if (!cancelled && noResponse) setAuthCheckFailed(true)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -42,7 +47,23 @@ export function AuthProvider({ children }) {
   }, [])
 
   const register = useCallback(async (email, password, display_name) => {
-    const data = await api.register({ email, password, display_name })
+    const data = await api.register({ email, display_name, password })
+    if (data.verification_required) return data
+    tokens.set(data)
+    setUser(data.user)
+    return data.user
+  }, [])
+
+  const completeRegistration = useCallback(async (email, code, password, display_name) => {
+    const data = await api.completeRegistration({ email, code, password, display_name })
+    tokens.set(data)
+    setUser(data.user)
+    return data.user
+  }, [])
+
+  const verifyRegistration = useCallback(async (email, channel, code) => {
+    const data = await api.verifyRegistration({ email, channel, code })
+    if (data.verification_required) return data
     tokens.set(data)
     setUser(data.user)
     return data.user
@@ -54,8 +75,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, loading, authEnabled, login, register, logout, setUser }),
-    [user, loading, authEnabled, login, register, logout],
+    () => ({ user, loading, authEnabled, authCheckFailed, login, register, completeRegistration, verifyRegistration, logout, setUser }),
+    [user, loading, authEnabled, authCheckFailed, login, register, completeRegistration, verifyRegistration, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

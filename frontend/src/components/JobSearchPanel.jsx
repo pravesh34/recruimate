@@ -186,7 +186,14 @@ export default function JobSearchPanel({ onImported }) {
         setPoolNote(result.pool_size)
         onImported?.(result)
       } else {
-        const result = await api.cliImport([row])
+        let selected = row
+        if (row.source === 'linkedin' && row.source_job_id) {
+          selected = (await api.cliJobDetail(row.source_job_id)).listing
+          if (!selected?.description || selected.description.trim().length < 40) {
+            throw new Error('LinkedIn did not provide a full job description for this listing. Try opening the posting and adding its description manually.')
+          }
+        }
+        const result = await api.cliImport([selected])
         setPoolNote(result.pool_size)
         onImported?.(result)
       }

@@ -40,6 +40,21 @@ class Settings(BaseSettings):
     # When true, demo accounts (candidate1..5) are created on first boot.
     seed_demo_accounts: bool = True
     demo_account_password: str = "RecruiMate@123"
+    # Optional login verification notifications. SMS/email OTPs are only
+    # available when their provider credentials are configured.
+    auth_verify_email_enabled: bool = False
+    auth_verify_sms_enabled: bool = False
+    auth_otp_expiry_minutes: int = 10
+    auth_otp_dev_mode: bool = False
+    auth_email_from: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = True
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_from_number: str = ""
 
     # Default provider ("heuristic" works fully offline; configure a real one in Settings)
     default_provider: str = "heuristic"
@@ -87,6 +102,7 @@ class Settings(BaseSettings):
     # RecruiMate only runs read-only commands (search/show/status); it never
     # applies to a job on the candidate's behalf.
     jobs_cli_enabled: bool = False
+    jobs_cli_linkedin_authenticated: bool = False
     # Absolute path or a name on PATH. Empty = look up "jobs-cli" on PATH.
     jobs_cli_bin: str = ""
     jobs_cli_timeout: float = 45.0

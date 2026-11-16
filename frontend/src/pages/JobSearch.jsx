@@ -104,50 +104,6 @@ export default function JobSearch() {
 
       <JobSearchPanel onImported={refreshPool} />
 
-      {insights?.jobs_scored > 0 && (
-        <div className="card card-pad">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                <Lightbulb className="h-4 w-4" />
-              </span>
-              <div>
-                <h3 className="section-title">Learn one skill, unlock more jobs</h3>
-                <p className="mt-0.5 text-xs text-ink-500">
-                  Gaps aggregated across all {insights.jobs_scored} pool jobs · average fit{' '}
-                  {insights.average_score}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={buildCombinedPlan}
-              disabled={buildingPlan}
-              className="btn-primary btn-sm shrink-0"
-            >
-              {buildingPlan ? 'Building…' : 'Build combined plan'}
-            </button>
-          </div>
-          <ul className="space-y-2">
-            {(insights.skill_unlocks || []).slice(0, 5).map((u) => (
-              <li key={u.skill} className="flex items-center justify-between gap-3 rounded-xl bg-ink-50/60 px-3 py-2">
-                <div className="min-w-0">
-                  <span className="text-sm font-semibold text-ink-900">{u.skill}</span>
-                  {u.partial && (
-                    <span className="ml-2 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                      partial credit
-                    </span>
-                  )}
-                </div>
-                <span className="shrink-0 text-xs font-bold text-brand-700">
-                  unlocks {u.unlocks} job{u.unlocks === 1 ? '' : 's'}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       {hasResume && resumes.length > 1 && (
         <div className="card card-pad">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -207,6 +163,50 @@ export default function JobSearch() {
         </div>
         <p className="text-xs leading-relaxed text-ink-500">{resumeCountLabel(activeResume, poolSize)}</p>
       </div>
+
+      {insights?.jobs_scored > 0 && (
+        <div className="card card-pad">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <Lightbulb className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="section-title">Learn one skill, unlock more jobs</h3>
+                <p className="mt-0.5 text-xs text-ink-500">
+                  Gaps aggregated across all {insights.jobs_scored} pool jobs · average fit{' '}
+                  {insights.average_score}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={buildCombinedPlan}
+              disabled={buildingPlan}
+              className="btn-primary btn-sm shrink-0"
+            >
+              {buildingPlan ? 'Building…' : 'Build combined plan'}
+            </button>
+          </div>
+          <ul className="space-y-2">
+            {(insights.skill_unlocks || []).slice(0, 5).map((u) => (
+              <li key={u.skill} className="flex items-center justify-between gap-3 rounded-xl bg-ink-50/60 px-3 py-2">
+                <div className="min-w-0">
+                  <span className="text-sm font-semibold text-ink-900">{u.skill}</span>
+                  {u.partial && (
+                    <span className="ml-2 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                      partial credit
+                    </span>
+                  )}
+                </div>
+                <span className="shrink-0 text-xs font-bold text-brand-700">
+                  unlocks {u.unlocks} job{u.unlocks === 1 ? '' : 's'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }

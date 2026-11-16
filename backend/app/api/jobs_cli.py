@@ -160,6 +160,25 @@ async def cli_search(
     return response
 
 
+@router.get("/detail/{job_id}")
+async def cli_job_detail(
+    job_id: str,
+    user: User = Depends(get_current_user),
+):
+    """Resolve a selected CLI search result to its full read-only details."""
+    _require_cli()
+    try:
+        result = await jobs_cli.show(job_id, user_id=user.id)
+    except jobs_cli.JobsCliError as exc:
+        raise HTTPException(502 if exc.retryable else 400, str(exc)) from exc
+    data = result.data if isinstance(result.data, dict) else {}
+    raw = data.get("job") if isinstance(data.get("job"), dict) else data
+    return {
+        "listing": normalize_job(raw),
+        "duration_ms": result.duration_ms,
+    }
+
+
 # --------------------------------------------------------------------------- #
 # Import into the pool
 # --------------------------------------------------------------------------- #

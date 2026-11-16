@@ -10,7 +10,6 @@ import {
   Menu,
   MessagesSquare,
   Mic,
-  ListChecks,
   Route,
   Search,
   Settings,
@@ -25,8 +24,6 @@ import { useAuth } from '../services/auth'
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/jobs', label: 'Job search', icon: Search },
-  { to: '/pipeline', label: 'Pipeline', icon: ListChecks },
-  { to: '/resume', label: 'Resume analysis', icon: FileText },
   { to: '/profile', label: 'My profile', icon: UserRound },
   { to: '/compatibility', label: 'Job compatibility', icon: Target },
   { to: '/skill-gap', label: 'Skill gap & roadmap', icon: Route },
@@ -203,7 +200,7 @@ export default function Layout() {
               </h1>
               <p className="hidden truncate text-xs text-ink-500 sm:block">{meta.subtitle}</p>
             </div>
-            <NavLink to="/resume" className="btn-primary btn-sm hidden sm:inline-flex">
+            <NavLink to="/profile" className="btn-primary btn-sm hidden sm:inline-flex">
               <FileText className="h-3.5 w-3.5" /> Upload resume
             </NavLink>
           </div>
@@ -212,8 +209,7 @@ export default function Layout() {
           <Outlet />
         </main>
         <footer className="mx-auto w-full max-w-7xl px-4 pb-6 text-center text-[11px] leading-relaxed text-ink-400 sm:px-6 lg:px-8">
-          RecruiMate provides preparation support, not hiring decisions. Your resume is processed on your
-          device unless you configure an external provider.
+          RecruiMate provides preparation support, not hiring decisions. Your resume is processed by this app’s backend; when an external AI provider is enabled, relevant text may be sent to that provider.
         </footer>
       </div>
     </div>

@@ -292,6 +292,8 @@ async def search(
     market = (country or settings.jobs_cli_country or "").strip()
     if market:
         args.append(f"--country={market[:8].upper()}")
+    if settings.jobs_cli_linkedin_authenticated and "linkedin" in chosen:
+        args.append("--authenticated")
     return await run_cli(args, user_id=user_id)
 
 
@@ -300,7 +302,10 @@ async def show(job_id: str, *, user_id: int | None = None) -> CliResult:
     safe_id = (job_id or "").strip()
     if not safe_id or len(safe_id) > 200 or not all(c.isalnum() or c in ":_.-" for c in safe_id):
         raise JobsCliError("Invalid job reference.", code="INVALID_ARGUMENTS")
-    return await run_cli(["show", safe_id, "--resolve"], user_id=user_id)
+    args = ["show", safe_id, "--resolve"]
+    if settings.jobs_cli_linkedin_authenticated and safe_id.lower().startswith("linkedin:"):
+        args.append("--authenticated")
+    return await run_cli(args, user_id=user_id)
 
 
 async def sources_status(*, user_id: int | None = None) -> CliResult:

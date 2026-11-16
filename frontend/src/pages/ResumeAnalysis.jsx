@@ -97,7 +97,7 @@ function UploadZone({ onUploaded, onError }) {
         </div>
       )}
       <p className="mt-4 text-[11px] text-ink-400">
-        Your file is stored locally. It is only sent to an LLM provider if you explicitly configure one.
+        Your file is stored by this app’s backend. If an external AI provider is enabled, relevant resume text may be sent to that provider for analysis.
       </p>
     </div>
   )

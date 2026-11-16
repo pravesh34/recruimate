@@ -53,6 +53,9 @@ class User(Base, TimestampMixin):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     last_login_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    phone_number: Mapped[str] = mapped_column(String(32), default="")
+    phone_verified: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class AuthSession(Base, TimestampMixin):
@@ -73,6 +76,19 @@ class AuthSession(Base, TimestampMixin):
     revoked_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
 
     user: Mapped[User] = relationship("User")
+
+
+class VerificationCode(Base, TimestampMixin):
+    """Short lived, hashed email or SMS verification code."""
+
+    __tablename__ = "verification_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    channel: Mapped[str] = mapped_column(String(8))
+    code_hash: Mapped[str] = mapped_column(String(128))
+    expires_at: Mapped[dt.datetime] = mapped_column(DateTime)
+    consumed_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class ResumeProfile(Base, TimestampMixin):
@@ -398,6 +414,11 @@ _ADDED_COLUMNS: dict[str, dict[str, str]] = {
         "is_active": "BOOLEAN NOT NULL DEFAULT 1",
         "is_demo": "BOOLEAN NOT NULL DEFAULT 0",
         "last_login_at": "DATETIME",
+        # Accounts that predate verification are grandfathered in, so turning
+        # verification on later does not lock existing users out.
+        "email_verified": "BOOLEAN NOT NULL DEFAULT 1",
+        "phone_number": "VARCHAR(32) NOT NULL DEFAULT ''",
+        "phone_verified": "BOOLEAN NOT NULL DEFAULT 0",
     },
     "auth_sessions": {
         "family_id": "VARCHAR(64) NOT NULL DEFAULT ''",

@@ -22,9 +22,10 @@ interview. It is **not** a recruiter ATS and never submits applications or conta
 | Target job pool | Import real postings from Remotive/RemoteOK into a **private per-candidate pool**; ranked against your resume |
 | Plan of approach | Compatibility + prioritised roadmap for one pool job, or one combined plan across the whole pool |
 | Resume tailoring | Real resume bullets reordered to prove a job's requirements + cover-letter draft, exportable as print-ready HTML/Markdown |
-| Application pipeline | Track jobs new → applied → offer with notes and follow-up dates |
+| Application pipeline | Track jobs new → applied → offer with notes and follow-up dates; distinct from the target pool used for scoring and prep |
 | Cross-pool insights | "Learn one skill, unlock N more jobs" — gaps aggregated across every target job |
 | Analytics | Compatibility trend, interview trend, repeated gaps, study progress |
+| Helper chatbot | Floating assistant that explains the app, scoring and privacy; honest about its limits |
 | Settings | Provider/model selection, per-agent routing, health checks, usage logs, data deletion |
 
 **Key differentiator:** it does not stop at “you are a 75% match”. It shows the evidence behind the number,
@@ -72,6 +73,8 @@ orchestrator. The UI reports which engine was used.
 - **Gap Analysis Agent** – prioritised roadmap from a curated local knowledge base; never fabricates course links.
 - **Interview Agent** – question bank + answer evaluation. LLM scores are blended 60/40 with deterministic checks and the weighted overall is always recomputed.
 - **Supervisor** – typed shared state, parallel resume/job branches, bounded work, error capture and activity trace.
+- **Chatbot Agent** – the floating helper. Guarded by a system prompt and a refusal policy, never reads the
+  resume or job pool unless the candidate pastes it in, and degrades to canned offline answers.
 
 ## Quickstart
 
@@ -196,6 +199,16 @@ analysis ignore routing because they are deterministic.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
+| GET | `/api/auth/status` | Whether auth is on, demo accounts, verification channels |
+| POST | `/api/auth/register` | Start email-first registration and send a one-time code |
+| POST | `/api/auth/register/complete` | Verify the code, set the password, sign in |
+| POST | `/api/auth/verify` | Verify an email/SMS channel |
+| POST | `/api/auth/login` | Exchange credentials for an access token + refresh session |
+| POST | `/api/auth/refresh` | Rotate a refresh token (single use, replay revokes the family) |
+| POST | `/api/auth/logout` | Revoke a refresh session |
+| GET | `/api/auth/me` | The signed-in account |
+| GET/POST | `/api/auth/sessions` | List sessions; revoke one by id |
+| POST | `/api/auth/change-password` | Change password and revoke other sessions |
 | POST | `/api/resume/upload` | Upload and parse a resume |
 | GET | `/api/resume/profile` | Latest candidate profile |
 | DELETE | `/api/resume/{id}` | Delete resume + linked reports |
@@ -224,10 +237,25 @@ analysis ignore routing because they are deterministic.
 | GET | `/api/dashboard` | Dashboard aggregates |
 | GET | `/api/analytics` | Trends, weak skills, preparation |
 | GET/PUT | `/api/providers*` | Configuration, health, models, routing, usage |
+| GET/POST/DELETE | `/api/jobs-cli*` | Local `jobs-cli` bridge: search, detail, import, sync, bookmarks, tracking |
+| POST | `/api/chatbot/reply` | Ask the floating helper a question |
+| GET | `/api/chatbot/self` | What the helper knows about itself |
+| GET | `/api/account` | Account overview |
 | DELETE | `/api/account/data` | Delete all personal data |
 
 All endpoints except `/api/health` require a bearer token **only if** `API_TOKEN` is set. Empty means trusted
 local mode.
+
+### Accounts and authentication
+
+`AUTH_ENABLED=true` turns on multi-user accounts: every candidate gets their own job pool, resumes, reports
+and pipeline. Access tokens are short-lived; refresh tokens are stored hashed, rotate on every use, and are
+grouped into a login family so a replayed token revokes the whole chain. Optional email/SMS one-time codes
+protect new registrations — see `AUTH_VERIFY_EMAIL_ENABLED`, `AUTH_VERIFY_SMS_ENABLED` and the SMTP/Twilio
+settings in `.env.example`. Without a verification channel configured, registration is a single step.
+
+With `AUTH_ENABLED=false` (the default) the app runs in trusted-local mode: one shared local account, no
+login screen, and every candidate's data lives in the same database.
 
 ## Testing
 
@@ -240,8 +268,8 @@ pytest -q
 Coverage includes resume/job parsing, skill aliases, deterministic scoring, roadmap generation, answer
 evaluation, all gateway adapters with a fake transport, OpenCode session lifecycle, provider failures, API
 end-to-end flows, database persistence, privacy deletion, the daily AI budget, job-board import (faked
-transport), the target job pool and its per-candidate isolation, pipeline tracking, cross-pool insights and
-resume tailoring.
+transport), the target job pool and its per-candidate isolation, multi-user auth and token rotation, pipeline
+tracking, cross-pool insights, resume tailoring and the chatbot helper.
 
 The test suite sets `EMBEDDINGS_BACKEND=hashed` and `DEFAULT_PROVIDER=heuristic`, so it needs no network or keys.
 GitHub Actions runs the backend suite and the frontend production build on every push and pull request
@@ -257,12 +285,16 @@ standalone app — no Play Store, no build tools needed on the phone.
 
 - Resumes and analyses are stored in local SQLite; uploaded files live under `backend/data/uploads` with
   restrictive permissions.
+- The frontend uploads resumes to the app backend for parsing and storage. When an external AI provider is
+  enabled, relevant resume text or chatbot messages/history may be sent to that provider for processing.
 - API keys are stored server-side and returned only as a masked hint. They are never placed in browser storage.
 - Provider selection is explicit; the UI warns before a paid provider is enabled.
 - Job URLs are SSRF-checked: private/loopback/link-local/metadata addresses are rejected.
 - Custom endpoints must be listed in `ALLOWED_CUSTOM_HOSTS`; official providers are pinned to official hosts.
 - Resume text is truncated before external calls and never includes credentials.
 - Mock evaluation ignores accent, appearance and protected characteristics by prompt and by design.
+- Verification codes are hashed at rest, expire after `AUTH_OTP_EXPIRY_MINUTES` and are consumed on use;
+  login failures are rate-limited per IP + email and never reveal whether an account exists.
 - `DELETE /api/account/data` and the Settings danger zone remove documents, credentials and history.
 - The app does not submit applications, contact employers or invent qualifications.
 
@@ -273,11 +305,11 @@ recruimate/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py, config.py
-│   │   ├── agents/          # 5 specialist agents + base
+│   │   ├── agents/          # 6 specialist agents + base
 │   │   ├── gateway/         # adapters, manager, fallback policy
 │   │   ├── graph/           # LangGraph state, nodes, supervisor
-│   │   ├── services/        # parsing, embeddings, scoring, roadmap, interview
-│   │   ├── api/             # resume, jobs, compatibility, gaps, interviews, pipeline, providers, dashboard
+│   │   ├── services/        # parsing, embeddings, scoring, roadmap, interview, verification
+│   │   ├── api/             # resume, jobs, compatibility, gaps, interviews, pipeline, providers, dashboard, auth, chatbot
 │   │   ├── database/        # SQLAlchemy models
 │   │   ├── prompts/         # provider-agnostic prompts
 │   │   └── utils/           # SSRF-safe URL fetching
@@ -285,9 +317,9 @@ recruimate/
 │   └── data/                # SQLite + uploads (gitignored)
 ├── frontend/
 │   └── src/
-│       ├── pages/           # 8 pages
-│       ├── components/      # layout, score cards, charts, chat, gateway UI
-│       └── services/        # axios client + formatters
+│       ├── pages/           # 12 pages
+│       ├── components/      # layout, score cards, charts, chat, pipeline, gateway UI
+│       └── services/        # axios client + auth context + formatters
 ├── .env.example
 ├── docker-compose.yml
 └── README.md
@@ -314,3 +346,5 @@ recruimate/
 - [x] Receive performance feedback and track progress
 - [x] Switch between OpenRouter, Groq, Gemini, OpenCode, Ollama and custom providers without touching agent code
 - [x] Remain usable offline and when a provider fails
+- [x] Keep every candidate's data separate with accounts, rotating sessions and optional one-time-code verification
+- [x] Answer app questions from a guarded in-app helper that never touches personal data on its own

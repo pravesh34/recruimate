@@ -86,6 +86,8 @@ export const api = {
   // Auth
   authStatus: () => client.get('/auth/status').then((r) => r.data),
   register: (payload) => client.post('/auth/register', payload).then((r) => r.data),
+  completeRegistration: (payload) => client.post('/auth/register/complete', payload).then((r) => r.data),
+  verifyRegistration: (payload) => client.post('/auth/verify', payload).then((r) => r.data),
   login: (payload) => client.post('/auth/login', payload).then((r) => r.data),
   logout: () => {
     const refresh = tokens.refresh
@@ -140,6 +142,7 @@ export const api = {
   // Jobs CLI integration (LinkedIn / Indeed / public boards) — read-only search
   cliStatus: () => client.get('/jobs-cli/status').then((r) => r.data),
   cliSearch: (payload) => client.post('/jobs-cli/search', payload).then((r) => r.data),
+  cliJobDetail: (jobId) => client.get(`/jobs-cli/detail/${encodeURIComponent(jobId)}`).then((r) => r.data),
   cliImport: (listings) => client.post('/jobs-cli/import', { listings }).then((r) => r.data),
   cliSync: (payload) => client.post('/jobs-cli/sync', payload).then((r) => r.data),
   cliSyncStatus: (runId) => client.get(`/jobs-cli/sync/${runId}`).then((r) => r.data),
@@ -225,6 +228,10 @@ export const api = {
   // Account
   getAccount: () => client.get('/account').then((r) => r.data),
   deleteAllData: () => client.delete('/account/data').then((r) => r.data),
+
+  // Chatbot helper
+  chatbotSelf: () => client.get('/chatbot/self').then((r) => r.data),
+  chatbotReply: (payload) => client.post('/chatbot/reply', payload).then((r) => r.data),
 }
 
 export default api

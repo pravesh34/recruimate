@@ -4,11 +4,13 @@ import {
   ArrowUpRight,
   CalendarClock,
   ListChecks,
+  Loader2,
   Plus,
+  BriefcaseBusiness,
   Trash2,
 } from 'lucide-react'
 import api, { apiError } from '../services/api'
-import { EmptyState, ErrorBanner, LoadingBlock } from '../components/ui'
+import { EmptyState, ErrorBanner } from './ui'
 
 const STATUS_ORDER = ['new', 'shortlisted', 'applied', 'interview', 'offer', 'rejected', 'closed']
 const STATUS_LABELS = {
@@ -122,6 +124,9 @@ export default function Pipeline() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(0)
+  const [poolJobs, setPoolJobs] = useState([])
+  const [poolLoading, setPoolLoading] = useState(false)
+  const [addFromPoolOpen, setAddFromPoolOpen] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -139,6 +144,25 @@ export default function Pipeline() {
   useEffect(() => {
     load()
   }, [load])
+
+  useEffect(() => {
+    let alive = true
+    setPoolLoading(true)
+    api
+      .listPool()
+      .then((d) => {
+        if (alive) setPoolJobs(d.jobs || [])
+      })
+      .catch(() => {
+        if (alive) setPoolJobs([])
+      })
+      .finally(() => {
+        if (alive) setPoolLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   async function patch(id, payload) {
     setBusyId(id)
@@ -172,6 +196,28 @@ export default function Pipeline() {
     }
   }
 
+  async function addPoolJobToPipeline(job) {
+    setBusyId(job.id)
+    setError('')
+    try {
+      await api.trackJob({
+        job_id: job.id,
+        title: job.title,
+        company: job.company || '',
+        url: job.url || '',
+        source: job.source || 'pool',
+        status: 'new',
+        notes: '',
+      })
+      setAddFromPoolOpen(false)
+      load()
+    } catch (e) {
+      setError(apiError(e))
+    } finally {
+      setBusyId(0)
+    }
+  }
+
   const grouped = useMemo(() => {
     const by = {}
     for (const entry of state.entries) (by[entry.status] ||= []).push(entry)
@@ -180,39 +226,101 @@ export default function Pipeline() {
 
   const total = state.entries.length
 
-  if (loading) return <LoadingBlock label="Loading your pipeline…" />
-
   return (
-    <div className="space-y-6">
+    <section id="application-pipeline" className="scroll-mt-6 space-y-5">
       {error && <ErrorBanner message={error} />}
 
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-[#1a2452] p-6 text-white shadow-lift sm:p-8">
-        <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-brand-500/20 blur-3xl" />
-        <div className="relative">
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-200/80">
-            <ListChecks className="h-3.5 w-3.5" /> Pipeline
-          </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-            From target job to offer.
-          </h2>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-brand-100/75">
-            Track every job you pursue, move it through stages, keep notes and set
-            follow-up dates so nothing slips.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
+      <div className="card card-pad">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-600">
+              <ListChecks className="h-3.5 w-3.5" /> Application tracker
+            </p>
+            <h2 className="mt-1 text-xl font-bold tracking-tight text-ink-900">Keep every application moving.</h2>
+            <p className="mt-1 text-sm text-ink-500">Track stages, next steps, notes, and follow-ups in one place.</p>
+          </div>
+          <Link to="/jobs" className="btn-secondary btn-sm shrink-0">
+            <BriefcaseBusiness className="h-3.5 w-3.5" /> Find jobs
+          </Link>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
             {STATUS_ORDER.map((s) => (
               <span
                 key={s}
-                className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-brand-100"
+                className="rounded-full bg-ink-50 px-3 py-1 text-xs font-semibold text-ink-600"
               >
                 {STATUS_LABELS[s]} {state.summary?.[s] || 0}
               </span>
             ))}
-          </div>
         </div>
       </div>
 
-      {state.due?.length > 0 && (
+      {/* Add job from pool */}
+      <section className="card card-pad border-brand-100 bg-brand-50/40">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+              <Plus className="h-4 w-4" />
+            </span>
+            <div>
+              <h3 className="text-sm font-semibold text-ink-900">Add a job from your pool</h3>
+              <p className="mt-0.5 text-xs text-ink-500">
+                Select a target-pool posting and start tracking it in your pipeline.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAddFromPoolOpen((v) => !v)}
+            className="text-[11px] font-semibold text-brand-600 hover:text-brand-700"
+          >
+            {addFromPoolOpen ? 'Hide pool jobs' : 'Add from pool'}
+          </button>
+        </div>
+
+        {addFromPoolOpen && (
+          <div className="space-y-2">
+            {poolLoading ? (
+              <p className="text-xs text-ink-500">Loading pool jobs…</p>
+            ) : poolJobs.length === 0 ? (
+              <p className="text-xs text-ink-500">
+                Your pool is empty. Import or add jobs on the <Link to="/jobs">Job search</Link> page first.
+              </p>
+            ) : (
+              <ul className="divide-y divide-ink-100">
+                {poolJobs.map((job) => (
+                  <li key={job.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink-800">{job.title || 'Untitled role'}</p>
+                      <p className="text-xs text-ink-500">
+                        {[job.company, job.location].filter(Boolean).join(' · ')}
+                        {job.fit_score ? ` · ${Math.round(job.fit_score)}% fit` : ''}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => addPoolJobToPipeline(job)}
+                      disabled={busyId === job.id}
+                      className="btn-secondary btn-sm inline-flex items-center gap-1 text-[11px]"
+                    >
+                      {busyId === job.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Plus className="h-3 w-3" />
+                      )}
+                      Add to pipeline
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
+
+      {loading ? (
+        <div className="card card-pad text-sm text-ink-500">Loading your tracked applications…</div>
+      ) : state.due?.length > 0 && (
         <div className="card card-pad border-amber-200 bg-amber-50/60">
           <h3 className="flex items-center gap-2 text-sm font-bold text-amber-800">
             <CalendarClock className="h-4 w-4" /> Follow-ups due ({state.due.length})
@@ -227,18 +335,18 @@ export default function Pipeline() {
         </div>
       )}
 
-      {total === 0 ? (
+      {!loading && total === 0 ? (
         <EmptyState
           icon={Plus}
           title="Nothing tracked yet"
-          description="Rank your pool on the Job search page and hit Track on promising jobs — or analyse a job and track it from there."
+          description="Import target jobs on Job search, then add them here when you decide to pursue an application. Use this page to track stages, notes and follow-up dates."
           action={
             <Link to="/jobs" className="btn-primary">
               <Plus className="h-4 w-4" /> Find target jobs
             </Link>
           }
         />
-      ) : (
+      ) : !loading && (
         <div className="space-y-6">
           {STATUS_ORDER.filter((s) => grouped[s]?.length).map((status) => (
             <section key={status}>
@@ -263,6 +371,6 @@ export default function Pipeline() {
           ))}
         </div>
       )}
-    </div>
+    </section>
   )
 }

@@ -49,6 +49,16 @@ def stub_cli(tmp_path_factory):
         "elif args and args[0] == 'sources':\n"
         "    payload = {'ok': True, 'data': {'sources': ['indeed', 'linkedin']},\n"
         "              'meta': {'command': 'sources status', 'duration_ms': 1}}\n"
+        "elif args and args[0] == 'show':\n"
+        "    payload = {'ok': True, 'data': {'job': {\n"
+        "        'id': 'linkedin:111', 'source': 'linkedin', 'source_job_id': '111',\n"
+        "        'title': 'Backend Engineer', 'employer': 'Acme', 'location': 'Remote',\n"
+        "        'description': 'We need Python, FastAPI, PostgreSQL, Docker, and AWS experience. '\n"
+        "                       'Build reliable APIs, write tests, review code, and collaborate with product. '\n"
+        "                       'Requirements include five years of backend development and strong communication.',\n"
+        "        'source_url': 'https://linkedin.com/jobs/111',\n"
+        "        'application_url': 'https://boards.greenhouse.io/acme/jobs/111',\n"
+        "        'tags': ['Python', 'FastAPI']}}, 'meta': {'command': 'show', 'duration_ms': 2}}\n"
         "else:\n"
         "    jobs = [\n"
         "        {'id': 'linkedin:111', 'source': 'linkedin', 'source_job_id': '111',\n"
@@ -181,6 +191,29 @@ def test_imported_job_keeps_source_attribution_and_apply_link(client, stub_cli):
     assert row["posted_at"] == "2026-09-20"
     assert row["employment_type"] == "Full-Time"
     assert row["experience_level"] == "Senior"
+
+
+def test_selected_linkedin_detail_returns_full_description_and_imports_it(client, stub_cli):
+    from app.database.models import JobPosting, SessionLocal
+
+    headers = _headers(client)
+    detail = client.get("/api/jobs-cli/detail/linkedin%3A111", headers=headers)
+    assert detail.status_code == 200, detail.text
+    listing = detail.json()["listing"]
+    assert len(listing["description"]) > 100
+    assert "PostgreSQL" in listing["description"]
+
+    imported = client.post(
+        "/api/jobs-cli/import", json={"listings": [listing]}, headers=headers
+    )
+    assert imported.status_code == 200, imported.text
+    pool = client.get("/api/jobs/pool", headers=headers).json()["jobs"]
+    assert len(pool) == 1
+    assert pool[0]["skills"]
+    # The stored pool description is consumed by job-profile/roadmap/interview flows.
+    saved = SessionLocal().get(JobPosting, pool[0]["id"])
+    assert "PostgreSQL" in saved.raw_text
+    assert "AWS experience" in saved.raw_text
 
 
 def test_listings_filters_and_pagination(client, stub_cli):

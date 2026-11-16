@@ -223,3 +223,10 @@ class ProviderConfigurationUpdate(BaseModel):
     max_tokens: int | None = Field(default=None, ge=64, le=32000)
     is_paid: bool | None = None
     agent_overrides: dict[str, dict[str, str]] | None = None
+
+
+# ---------------------------------------------------------------- chatbot helper
+class ChatbotReply(BaseModel):
+    content: str = ""
+    can_answer: bool = True
+    disclaimer: str = "Preparation support only — not a hiring decision."

@@ -70,17 +70,18 @@ def build_nodes(
 
     async def gap_node(state: WorkflowState) -> dict[str, Any]:
         start = time.perf_counter()
-        gaps = gap_agent.analyze(state["compatibility"])
+        gaps, provider, error = await gap_agent.analyze(state["compatibility"])
         ms = (time.perf_counter() - start) * 1000
         return {
             "gaps": gaps,
-            "providers": {**state.get("providers", {}), "gap_analysis_agent": "deterministic"},
+            "providers": {**state.get("providers", {}), "gap_analysis_agent": provider},
             "activity": [
                 _event(
-                    "gap_analysis_agent", "completed", "deterministic",
+                    "gap_analysis_agent", "completed", provider,
                     f"{len(gaps.priority_skills)} priorities", ms,
                 )
             ],
+            "errors": [f"gap_analysis_agent: {error}"] if error else [],
         }
 
     async def interview_node(state: WorkflowState) -> dict[str, Any]:
