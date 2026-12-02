@@ -10,6 +10,7 @@ from ..database.models import (
     CompatibilityReport,
     InterviewSession,
     JobAnalysis,
+    JobPosting,
     LearningTask,
     ResumeProfile,
     SkillGapReport,
@@ -43,8 +44,12 @@ def dashboard(db: Session = Depends(get_db), user: User = Depends(get_current_us
         .order_by(SkillGapReport.id.desc())
         .first()
         if latest_report
-        else db.query(SkillGapReport).filter(SkillGapReport.user_id == user.id).order_by(SkillGapReport.id.desc()).first()
+        else None
     )
+    if gap is None:
+        # Some analyses (e.g. "interview for this job") have no roadmap of their own;
+        # fall back to the most recent roadmap so progress never silently drops to zero.
+        gap = db.query(SkillGapReport).filter(SkillGapReport.user_id == user.id).order_by(SkillGapReport.id.desc()).first()
     tasks = gap.tasks if gap else []
     completed_tasks = sum(1 for t in tasks if t.completed)
     sessions = (
@@ -87,6 +92,7 @@ def dashboard(db: Session = Depends(get_db), user: User = Depends(get_current_us
         "stats": {
             "resume_count": len(resumes),
             "job_count": db.query(JobAnalysis).filter(JobAnalysis.user_id == user.id).count(),
+            "pool_count": db.query(JobPosting).filter(JobPosting.user_id == user.id).count(),
             "analysis_count": len(reports),
             "average_compatibility": avg_score,
             "latest_compatibility": latest_report.overall_score if latest_report else 0,

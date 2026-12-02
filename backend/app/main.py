@@ -23,6 +23,7 @@ from .api import (
     providers,
     resume,
     skill_gaps,
+    voice,
 )
 from .config import BASE_DIR, settings
 from .database.models import init_db
@@ -104,7 +105,7 @@ def health():
     }
 
 
-for module in (auth, resume, jobs, jobs_cli, compatibility, skill_gaps, interviews, providers, dashboard, pipeline, account, chatbot):
+for module in (auth, resume, jobs, jobs_cli, compatibility, skill_gaps, interviews, providers, dashboard, pipeline, account, chatbot, voice):
     app.include_router(module.router)
 
 

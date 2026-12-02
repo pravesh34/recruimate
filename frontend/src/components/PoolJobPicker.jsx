@@ -103,7 +103,7 @@ export default function PoolJobPicker({
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="min-w-[260px] flex-1">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+          <span className="mb-1 block text-xs font-medium text-ink-500">
             Job from your pool ({jobs.length})
           </span>
           <select

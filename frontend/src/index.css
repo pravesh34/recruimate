@@ -2,96 +2,111 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Figma-style UI: flat neutral canvas, 1px borders, one blue for actions, 8px controls. */
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
+    font-feature-settings: 'cv11', 'ss01';
   }
   body {
     @apply bg-ink-50 text-ink-900 font-sans antialiased;
-    background-image: radial-gradient(circle at 15% 0%, rgba(59, 118, 246, 0.06), transparent 45%),
-      radial-gradient(circle at 90% 10%, rgba(124, 92, 252, 0.05), transparent 40%);
-    background-attachment: fixed;
   }
   ::selection {
-    @apply bg-brand-200 text-brand-950;
+    @apply bg-brand-100 text-ink-900;
   }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-ink-200/70 bg-white shadow-card;
+    @apply rounded-2xl border border-ink-200 bg-white;
   }
   .card-pad {
     @apply p-5 sm:p-6;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
-      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1
       disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800;
+    @apply btn bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800;
   }
   .btn-secondary {
-    @apply btn border border-ink-200 bg-white text-ink-700 hover:border-ink-300 hover:bg-ink-50;
+    @apply btn border border-ink-200 bg-white text-ink-800 hover:bg-ink-50;
   }
   .btn-ghost {
-    @apply btn text-ink-600 hover:bg-ink-100;
+    @apply btn text-ink-600 hover:bg-ink-100 hover:text-ink-900;
   }
   .btn-danger {
-    @apply btn border border-red-200 bg-red-50 text-red-700 hover:bg-red-100;
+    @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
   }
   .btn-sm {
-    @apply px-3 py-1.5 text-xs;
+    @apply rounded-md px-2.5 py-1.5 text-xs;
   }
   .input {
-    @apply w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900
-      placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100;
+    @apply w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-900
+      placeholder:text-ink-400 hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500;
   }
   .label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-500;
+    @apply mb-1.5 block text-xs font-semibold text-ink-600;
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full border border-ink-200 bg-ink-50 px-2.5 py-1 text-xs font-medium text-ink-700;
+    @apply inline-flex items-center gap-1 rounded-md border border-ink-200 bg-ink-50 px-2 py-0.5 text-xs font-medium text-ink-700;
   }
   .chip-blue {
-    @apply chip border-brand-200 bg-brand-50 text-brand-700;
+    @apply chip border-brand-100 bg-brand-50 text-brand-700;
   }
   .chip-green {
-    @apply chip border-emerald-200 bg-emerald-50 text-emerald-700;
+    @apply chip border-emerald-100 bg-emerald-50 text-emerald-700;
   }
   .chip-amber {
-    @apply chip border-amber-200 bg-amber-50 text-amber-700;
+    @apply chip border-amber-100 bg-amber-50 text-amber-800;
   }
   .chip-red {
-    @apply chip border-red-200 bg-red-50 text-red-700;
+    @apply chip border-red-100 bg-red-50 text-red-700;
   }
   .chip-violet {
-    @apply chip border-violet-200 bg-violet-50 text-violet-700;
+    @apply chip border-violet-100 bg-violet-50 text-violet-700;
   }
   .section-title {
-    @apply text-lg font-semibold tracking-tight text-ink-900;
+    @apply text-[15px] font-semibold text-ink-900;
   }
   .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-600;
+    @apply text-xs font-semibold text-brand-600;
   }
   .muted {
     @apply text-sm text-ink-500;
   }
+  .nav-section {
+    @apply px-3 pb-1 pt-4 text-[11px] font-semibold text-ink-400;
+  }
   .nav-link {
-    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-brand-100/70
-      transition hover:bg-white/10 hover:text-white;
+    @apply flex items-center gap-2.5 rounded-md px-3 py-[7px] text-[13px] font-medium text-ink-600
+      transition-colors hover:bg-ink-100 hover:text-ink-900;
   }
   .nav-link-active {
-    @apply bg-white/10 text-white shadow-inner;
+    @apply bg-brand-50 text-brand-700 hover:bg-brand-50 hover:text-brand-700;
+  }
+  /* Page banner: a sheet of paper with an editorial serif headline, like the cover of a report. */
+  .hero-panel {
+    @apply relative overflow-hidden rounded-2xl border border-ink-200 bg-paper p-6 text-ink-900 sm:p-8;
+  }
+  .hero-panel h2,
+  .display-title {
+    @apply font-display text-[2rem] font-normal leading-[1.1] tracking-[-0.01em] text-ink-900 sm:text-[2.5rem];
+  }
+  .hero-panel h2 em,
+  .display-title em {
+    @apply italic text-brand-700;
   }
   .divider {
-    @apply h-px w-full bg-ink-200/70;
+    @apply h-px w-full bg-ink-200;
   }
   .scroll-thin {
     scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-color: #cdcdcd transparent;
   }
 }
 
@@ -99,9 +114,5 @@
   .text-balance {
     text-wrap: balance;
   }
-  .bg-grid {
-    background-image: linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-    background-size: 28px 28px;
-  }
 }
+

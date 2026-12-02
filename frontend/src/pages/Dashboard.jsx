@@ -4,11 +4,10 @@ import {
   ArrowRight,
   Briefcase,
   FileText,
-  GraduationCap,
+  Check,
   Mic,
   Route,
   Search,
-  Sparkles,
   Target,
   TrendingUp,
   Upload,
@@ -19,7 +18,7 @@ import ScoreCard from '../components/ScoreCard'
 import JobMatchRanking from '../components/JobMatchRanking'
 import PipelineManager from '../components/PipelineManager'
 import { ScoreTrend } from '../components/SkillChart'
-import { EmptyState, ErrorBanner, LoadingBlock, ProgressBar, ScoreRing, StatCard } from '../components/ui'
+import { EmptyState, ErrorBanner, LoadingBlock, ProgressBar, StatCard } from '../components/ui'
 
 export default function Dashboard() {
   const [data, setData] = useState(null)
@@ -48,72 +47,55 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-[#1a2452] p-6 text-white shadow-lift sm:p-8">
-        <div className="absolute inset-0 bg-grid opacity-40" />
-        <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-brand-500/20 blur-3xl" />
-        <div className="absolute -bottom-24 right-32 h-56 w-56 rounded-full bg-violet-500/20 blur-3xl" />
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-xl">
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-200/80">
-              <Sparkles className="h-3.5 w-3.5" /> Your preparation cockpit
+      <section className="hero-panel">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-end">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-ink-500">
+              {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · Preparation report
             </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              {hasResume ? `Welcome back, ${candidate.name?.split(' ')[0] || 'there'}.` : 'Let’s get you interview-ready.'}
+            <h2 className="mt-3">
+              {hasResume ? (
+                <>
+                  {greeting()}, <em>{candidate.name?.split(' ')[0] || 'there'}</em>.
+                </>
+              ) : (
+                <>
+                  Let’s get you <em>interview-ready</em>.
+                </>
+              )}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-brand-100/75">
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-ink-600">
               {hasResume
-                ? candidate.headline || 'Upload a job description to see how your evidence maps to the role.'
-                : 'Start by uploading a resume. RecruiMate extracts your profile, finds gaps against real jobs and builds a practice plan.'}
+                ? candidate.headline || 'Add a job to see how your evidence maps to the role.'
+                : 'Upload a resume. RecruiMate reads your evidence, compares it with real jobs and builds a practice plan.'}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               {hasResume ? (
                 <>
-                  <Link to="/jobs" className="btn bg-white text-brand-900 hover:bg-brand-50">
+                  <Link to="/jobs" className="btn-primary">
                     <Search className="h-4 w-4" /> Find jobs for me
                   </Link>
-                  <Link to="/mock-interview" className="btn border border-white/20 bg-white/10 text-white hover:bg-white/15">
+                  <Link to="/mock-interview" className="btn-secondary">
                     <Mic className="h-4 w-4" /> Start mock interview
                   </Link>
                 </>
               ) : (
-                <Link to="/resume" className="btn bg-white text-brand-900 hover:bg-brand-50">
+                <Link to="/resume" className="btn-primary">
                   <Upload className="h-4 w-4" /> Upload your resume
                 </Link>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-5 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
-            <ScoreRing score={stats.latest_compatibility || 0} size={112} stroke={9} label="latest" />
-            <div className="space-y-2 text-xs">
-              <div>
-                <p className="text-brand-200/60">Target readiness</p>
-                <p className="mt-0.5 text-sm font-semibold text-white">
-                  {stats.latest_compatibility >= 75
-                    ? 'Strong — keep rehearsing'
-                    : stats.latest_compatibility >= 50
-                      ? 'Within reach — close the gaps'
-                      : hasResume
-                        ? 'Build evidence first'
-                        : 'Not assessed yet'}
-                </p>
-              </div>
-              <div className="h-px bg-white/10" />
-              <div>
-                <p className="text-brand-200/60">Average across analyses</p>
-                <p className="mt-0.5 text-sm font-semibold text-white">{stats.average_compatibility || 0}/100</p>
-              </div>
-              {latest?.job_title && (
-                <>
-                  <div className="h-px bg-white/10" />
-                  <p className="text-brand-200/60">
-                    Latest: <span className="text-white">{latest.job_title}</span>
-                  </p>
-                </>
-              )}
-            </div>
-          </div>
+          <ReadinessScale
+            score={stats.analysis_count ? stats.latest_compatibility : null}
+            average={stats.average_compatibility}
+            count={stats.analysis_count || 0}
+            jobTitle={latest?.job_title}
+          />
         </div>
       </section>
+
+      <NextSteps stats={stats} hasResume={hasResume} />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -133,7 +115,7 @@ export default function Dashboard() {
           icon={Mic}
           label="Mock interviews"
           value={stats.interview_count || 0}
-          help={stats.average_interview ? `Average ${stats.average_interview}/100` : 'No sessions yet'}
+          help={stats.average_interview ? `Average ${stats.average_interview}/100` : stats.interview_count ? 'None completed yet' : 'No sessions yet'}
           tone="green"
         />
         <StatCard
@@ -186,18 +168,7 @@ export default function Dashboard() {
               )}
             </div>
 
-            <div className="card card-pad">
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="section-title">Jobs ranked for you</h3>
-                  <p className="mt-0.5 text-xs text-ink-500">Every posting scored against your resume, best fit first.</p>
-                </div>
-                <Link to="/jobs" className="text-xs font-semibold text-brand-600 hover:text-brand-700">
-                  Job hub →
-                </Link>
-              </div>
-              <JobMatchRanking resumeId={candidate.resume_id} />
-            </div>
+            <JobMatchRanking resumeId={candidate.resume_id} />
           </div>
 
           <div className="space-y-6 xl:col-span-2">
@@ -309,10 +280,150 @@ export default function Dashboard() {
 
       <PipelineManager />
 
-      <div className="flex items-center justify-center gap-2 rounded-2xl border border-ink-200/70 bg-white/60 px-4 py-3 text-center text-[11px] text-ink-400">
-        <GraduationCap className="h-3.5 w-3.5" />
-        RecruiMate is a preparation coach. Scores explain evidence, not your worth — and never replace a hiring decision.
+    </div>
+  )
+}
+
+const STEPS = [
+  { key: 'resume', label: 'Upload your resume', to: '/resume' },
+  { key: 'jobs', label: 'Add target jobs', to: '/jobs' },
+  { key: 'match', label: 'Check compatibility', to: '/compatibility' },
+  { key: 'gaps', label: 'Work on skill gaps', to: '/skill-gap' },
+  { key: 'interview', label: 'Practise an interview', to: '/mock-interview' },
+]
+
+function NextSteps({ stats, hasResume }) {
+  const done = {
+    resume: hasResume,
+    jobs: (stats.pool_count ?? stats.job_count ?? 0) > 0,
+    match: (stats.analysis_count || 0) > 0,
+    gaps: (stats.tasks_completed || 0) > 0,
+    interview: (stats.interview_count || 0) > 0,
+  }
+  const next = STEPS.find((step) => !done[step.key])
+  const doneCount = STEPS.filter((step) => done[step.key]).length
+  // How far along the line is coloured: up to the last finished stop.
+  const firstOpen = STEPS.findIndex((step) => !done[step.key])
+  const lastDoneIndex = firstOpen === -1 ? STEPS.length - 1 : firstOpen - 1
+
+  return (
+    <section className="card p-5 sm:p-6" aria-labelledby="next-steps-title">
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="next-steps-title" className="section-title">
+          Your route{next ? <span className="font-normal text-ink-500"> · next stop: {next.label.toLowerCase()}</span> : ' · complete'}
+        </h3>
+        <p className="text-xs tabular-nums text-ink-500">
+          {doneCount} of {STEPS.length} stops
+        </p>
       </div>
+      <ol className="relative grid gap-4 sm:grid-cols-5 sm:gap-2">
+        {/* The line: grey track with the travelled part in green (desktop: horizontal, phone: vertical). */}
+        <span aria-hidden="true" className="absolute left-[11px] top-3 bottom-3 w-0.5 bg-ink-200 sm:left-[10%] sm:right-[10%] sm:top-[11px] sm:bottom-auto sm:h-0.5 sm:w-auto" />
+        <span
+          aria-hidden="true"
+          className="absolute left-[11px] top-3 h-[calc((100%-1.5rem)*var(--f))] w-0.5 bg-emerald-500 transition-all sm:left-[10%] sm:top-[11px] sm:h-0.5 sm:w-[calc(80%*var(--f))]"
+          style={{ '--f': Math.max(0, lastDoneIndex) / (STEPS.length - 1) }}
+        />
+        {STEPS.map((step, i) => {
+          const isDone = done[step.key]
+          const isNext = next?.key === step.key
+          return (
+            <li key={step.key} className="relative">
+              <Link
+                to={step.to}
+                aria-current={isNext ? 'step' : undefined}
+                className="group flex items-center gap-3 rounded-lg sm:flex-col sm:gap-2 sm:text-center"
+              >
+                <span
+                  className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ring-4 ring-white transition-transform group-hover:scale-110 ${
+                    isDone
+                      ? 'bg-emerald-500 text-white'
+                      : isNext
+                        ? 'bg-brand-600 text-white shadow-[0_0_0_4px_theme(colors.brand.100)]'
+                        : 'border-2 border-ink-300 bg-white text-ink-500'
+                  }`}
+                >
+                  {isDone ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
+                </span>
+                <span
+                  className={`text-[13px] leading-snug ${
+                    isNext ? 'font-semibold text-brand-700' : isDone ? 'text-ink-500' : 'text-ink-700'
+                  } group-hover:underline`}
+                >
+                  {step.label}
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+function greeting() {
+  const hour = new Date().getHours()
+  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+}
+
+// The same bands the compatibility engine uses (ScoringService.verdict / scoreTone).
+const BANDS = [
+  { from: 0, to: 35, label: 'Low', on: 'bg-red-500', off: 'bg-red-100' },
+  { from: 35, to: 50, label: 'Stretch', on: 'bg-amber-500', off: 'bg-amber-100' },
+  { from: 50, to: 65, label: 'Moderate', on: 'bg-brand-600', off: 'bg-brand-100' },
+  { from: 65, to: 80, label: 'Good', on: 'bg-emerald-400', off: 'bg-emerald-100' },
+  { from: 80, to: 100, label: 'Strong', on: 'bg-emerald-600', off: 'bg-emerald-100' },
+]
+
+function ReadinessScale({ score, average, count, jobTitle }) {
+  const has = typeof score === 'number'
+  const value = has ? Math.max(0, Math.min(100, score)) : 0
+  const tone = scoreTone(value)
+  return (
+    <div className="min-w-0">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-ink-500">Latest match</p>
+          <p className="font-display text-[3.5rem] leading-none tabular-nums text-ink-900">
+            {has ? Math.round(value) : '—'}
+            <span className="ml-1 font-sans text-sm text-ink-500">/100</span>
+          </p>
+        </div>
+        <p className={`pb-1 text-right text-sm font-semibold ${has ? tone.text : 'text-ink-500'}`}>
+          {has ? tone.label : 'Not assessed yet'}
+        </p>
+      </div>
+      <div className="relative mt-4" role="img" aria-label={has ? `Latest match ${Math.round(value)} of 100, ${tone.label}` : 'No match yet'}>
+        <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+          {BANDS.map((band) => {
+            const active = has && value >= band.from && (value < band.to || band.to === 100)
+            return <span key={band.label} className={active ? band.on : band.off} style={{ width: `${band.to - band.from}%` }} />
+          })}
+        </div>
+        {has && (
+          <span
+            className="absolute -top-1.5 h-5 w-[3px] -translate-x-1/2 rounded-full bg-ink-900 ring-2 ring-paper"
+            style={{ left: `${value}%` }}
+          />
+        )}
+        <div className="mt-2 flex text-[11px] text-ink-500">
+          {BANDS.map((band) => (
+            <span key={band.label} style={{ width: `${band.to - band.from}%` }} className="truncate pr-1">
+              {band.label}
+            </span>
+          ))}
+        </div>
+      </div>
+      <p className="mt-3 border-t border-ink-200 pt-3 text-xs leading-relaxed text-ink-500">
+        {has ? (
+          <>
+            For <span className="font-medium text-ink-800">{jobTitle || 'your latest job'}</span> · average {average || 0} across{' '}
+            {count} {count === 1 ? 'analysis' : 'analyses'}
+          </>
+        ) : (
+          'Compare your resume with a job to see where you stand.'
+        )}
+      </p>
     </div>
   )
 }

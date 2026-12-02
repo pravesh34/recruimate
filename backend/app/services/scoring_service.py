@@ -57,11 +57,20 @@ def _sentence_evidence(resume_text: str, skill: str) -> str:
     if not resume_text:
         return ""
     sentences = re.split(r"(?<=[.!?;])\s+|\n+", resume_text)
+    # Whole-word match, so "Git" does not match "github.com" and "Java" not "JavaScript".
+    pattern = re.compile(r"(?<![\w+#.])" + re.escape(skill.lower()) + r"(?![\w+#])")
+
+    def is_list_or_contact(text: str) -> bool:
+        # A bare skills list or a contact line is not evidence of using the skill.
+        return text.count(",") >= 4 or "@" in text or bool(re.search(r"https?://|\.com\b|\.in\b", text))
+
     for sentence in sentences:
-        if skill.lower() in sentence.lower():
-            cleaned = re.sub(r"\s+", " ", sentence).strip(" -•|")
-            if 8 <= len(cleaned) <= 260:
-                return cleaned
+        cleaned = re.sub(r"\s+", " ", sentence).strip(" -•|")
+        if not (8 <= len(cleaned) <= 260) or not pattern.search(cleaned.lower()):
+            continue
+        if not is_list_or_contact(cleaned):
+            return cleaned
+    # Only found in the skills list or contact line: the caller then says "Listed in the skills section."
     return ""
 
 

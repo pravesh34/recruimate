@@ -1,14 +1,81 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bot, CornerDownLeft, Loader2, Send, Sparkles, User } from 'lucide-react'
+import { Bot, CornerDownLeft, Loader2, Mic, MicOff, Send, Sparkles, User, Volume2, VolumeX } from 'lucide-react'
+import api from '../services/api'
+import {
+  createRecognizer,
+  requestMicPermission,
+  speak,
+  speechRecognitionSupported,
+  stopSpeaking,
+} from '../services/voice'
 import { classNames, fmtDateTime, scoreTone } from '../services/utils'
 import { SCORE_DIMENSIONS } from '../services/utils'
 import { ProgressBar } from './ui'
+import Markdown from './Markdown'
 
 export default function InterviewChat({ session, onAnswer, busy, evaluation }) {
   const [answer, setAnswer] = useState('')
   const scrollRef = useRef(null)
   const messages = session?.messages || []
   const active = session?.status === 'active'
+
+  // ---- voice: interviewer speaks (macOS `say`), candidate answers by mic
+  const [voiceOn, setVoiceOn] = useState(() => localStorage.getItem('rm.voice.on') === 'true')
+  const [voices, setVoices] = useState([])
+  const [voice, setVoice] = useState(() => localStorage.getItem('rm.voice.name') || '')
+  const [listening, setListening] = useState(false)
+  const [micError, setMicError] = useState('')
+  const recognizerRef = useRef(null)
+  const spokenRef = useRef('')
+  const baseAnswerRef = useRef('')
+
+  useEffect(() => {
+    api.voiceList().then((res) => {
+      setVoices(res.voices || [])
+      setVoice((v) => v || res.default || '')
+    }).catch(() => {})
+    return () => { stopSpeaking(); recognizerRef.current?.abort?.() }
+  }, [])
+
+  // Speak each new interviewer message once.
+  const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant')
+  useEffect(() => {
+    if (!voiceOn || !lastAssistant) return
+    const key = lastAssistant.id || lastAssistant.content
+    if (spokenRef.current === key) return
+    spokenRef.current = key
+    speak(lastAssistant.content, voice)
+  }, [voiceOn, lastAssistant?.id, lastAssistant?.content, voice])
+
+  function toggleVoice() {
+    const next = !voiceOn
+    setVoiceOn(next)
+    localStorage.setItem('rm.voice.on', String(next))
+    if (!next) stopSpeaking()
+    else if (lastAssistant) { spokenRef.current = lastAssistant.id || lastAssistant.content; speak(lastAssistant.content, voice) }
+  }
+
+  async function toggleMic() {
+    setMicError('')
+    if (listening) { recognizerRef.current?.stop(); return }
+    try {
+      await requestMicPermission()
+    } catch {
+      setMicError('Microphone permission was denied. Allow it in the browser address bar and try again.')
+      return
+    }
+    stopSpeaking()
+    baseAnswerRef.current = answer ? `${answer.trim()} ` : ''
+    const rec = createRecognizer({
+      onText: (text) => setAnswer(baseAnswerRef.current + text),
+      onEnd: () => setListening(false),
+      onError: (err) => { if (err !== 'no-speech' && err !== 'aborted') setMicError(`Mic error: ${err}`) },
+    })
+    if (!rec) { setMicError('Speech recognition is not supported in this browser. Use Chrome, Edge or Safari.'); return }
+    recognizerRef.current = rec
+    rec.start()
+    setListening(true)
+  }
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
@@ -19,6 +86,7 @@ export default function InterviewChat({ session, onAnswer, busy, evaluation }) {
   }, [session?.current_question?.id, session?.current_question?.question, session?.status])
 
   function submit() {
+    if (listening) recognizerRef.current?.stop()
     if (!answer.trim() || busy || !active) return
     onAnswer(answer.trim())
     setAnswer('')
@@ -29,10 +97,29 @@ export default function InterviewChat({ session, onAnswer, busy, evaluation }) {
       <div className="border-b border-ink-100 px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Mock interview</p>
+            <p className="text-xs font-medium text-ink-400">Mock interview</p>
             <h3 className="text-sm font-semibold text-ink-900">{session?.role || 'Target role'}</h3>
           </div>
           <div className="flex items-center gap-2 text-xs text-ink-500">
+            <button
+              type="button"
+              onClick={toggleVoice}
+              className={classNames('chip gap-1', voiceOn && 'bg-brand-100 text-brand-700')}
+              title={voiceOn ? 'Interviewer voice on' : 'Interviewer voice off'}
+            >
+              {voiceOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              Voice
+            </button>
+            {voiceOn && voices.length > 0 && (
+              <select
+                className="rounded-md border border-ink-200 bg-white px-1.5 py-0.5 text-xs"
+                value={voice}
+                onChange={(e) => { setVoice(e.target.value); localStorage.setItem('rm.voice.name', e.target.value) }}
+                aria-label="Interviewer voice"
+              >
+                {voices.map((v) => <option key={v.name} value={v.name}>{v.name} · {v.locale}</option>)}
+              </select>
+            )}
             <Sparkles className="h-3.5 w-3.5 text-brand-500" />
             {session?.provider || 'heuristic'}
             <span className="chip">{session?.progress?.answered || 0}/{session?.progress?.total || 0} answered</span>
@@ -67,7 +154,7 @@ export default function InterviewChat({ session, onAnswer, busy, evaluation }) {
                       : 'rounded-tr-md bg-ink-800 text-white',
                   )}
                 >
-                  {message.content}
+                  {isAssistant ? <Markdown text={message.content} /> : <span className="whitespace-pre-line">{message.content}</span>}
                 </div>
                 <p className="mt-1 text-[10px] text-ink-400">
                   {fmtDateTime(message.created_at)}
@@ -115,7 +202,7 @@ export default function InterviewChat({ session, onAnswer, busy, evaluation }) {
         <div className="border-t border-ink-100 p-4">
           <textarea
             className="input min-h-[96px] resize-y"
-            placeholder="Type your answer as you would say it in an interview…"
+            placeholder={listening ? 'Listening… speak your answer' : 'Type or speak your answer as you would in an interview…'}
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
             onKeyDown={(e) => {
@@ -123,14 +210,29 @@ export default function InterviewChat({ session, onAnswer, busy, evaluation }) {
             }}
             disabled={busy}
           />
+          {micError && <p className="mt-1 text-[11px] text-red-600">{micError}</p>}
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1 text-[10px] text-ink-400">
               <CornerDownLeft className="h-3 w-3" /> Ctrl/⌘ + Enter to send
             </span>
+            <div className="flex items-center gap-2">
+            {speechRecognitionSupported() && (
+              <button
+                type="button"
+                className={classNames('btn-secondary', listening && 'border-red-300 bg-red-50 text-red-700')}
+                onClick={toggleMic}
+                disabled={busy}
+                aria-pressed={listening}
+              >
+                {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                {listening ? 'Stop' : 'Answer by voice'}
+              </button>
+            )}
             <button className="btn-primary" onClick={submit} disabled={busy || !answer.trim()}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Send answer
             </button>
+            </div>
           </div>
         </div>
       ) : (

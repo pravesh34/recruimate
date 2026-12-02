@@ -122,39 +122,38 @@ export default function SkillGap() {
         />
       ) : (
         <>
-          <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-[#1a2452] p-6 text-white shadow-lift sm:p-8">
-            <div className="absolute inset-0 bg-grid opacity-30" />
+          <section className="hero-panel">
             <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-2xl">
-                <p className="eyebrow text-brand-200/70">Learning roadmap</p>
-                <h2 className="mt-1 text-2xl font-bold tracking-tight">
+                <p className="eyebrow text-ink-600">Learning roadmap</p>
+                <h2 className="mt-1">
                   {report?.priority_skills?.length
                     ? `Close ${report.priority_skills.length} priority gaps`
                     : 'Deepen your existing strengths'}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-brand-100/75">{report?.summary}</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink-600">{report?.summary}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <span className="chip border-white/15 bg-white/10 text-white">
+                  <span className="chip border-ink-200 bg-white text-ink-700">
                     <Clock className="h-3 w-3" /> {Math.round(report?.total_estimated_hours || 0)} focused hours
                   </span>
-                  <span className="chip border-white/15 bg-white/10 text-white">
+                  <span className="chip border-ink-200 bg-white text-ink-700">
                     <ListChecks className="h-3 w-3" /> {progress.completed}/{progress.total} tasks
                   </span>
-                  <span className="chip border-white/15 bg-white/10 text-white">
+                  <span className="chip border-ink-200 bg-white text-ink-700">
                     <Sparkles className="h-3 w-3" /> {fmtDate(gap.created_at)}
                   </span>
                 </div>
               </div>
-              <div className="w-full max-w-xs rounded-2xl border border-white/10 bg-white/5 p-4">
+              <div className="w-full max-w-xs rounded-2xl border border-ink-200 bg-ink-50 p-4">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-brand-200/70">Preparation progress</span>
-                  <span className="font-bold text-white">{Math.round(progress.percent)}%</span>
+                  <span className="text-ink-600">Preparation progress</span>
+                  <span className="font-bold text-ink-900">{Math.round(progress.percent)}%</span>
                 </div>
-                <ProgressBar value={progress.percent} tone="bg-emerald-400" className="mt-2 bg-white/15" />
-                <p className="mt-3 text-[11px] leading-relaxed text-brand-100/60">
+                <ProgressBar value={progress.percent} tone="bg-emerald-400" className="mt-2 bg-ink-50" />
+                <p className="mt-3 text-[11px] leading-relaxed text-ink-500">
                   Mark tasks complete as you finish them. Your dashboard and analytics update automatically.
                 </p>
-                <Link to="/interview-prep" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-white hover:text-brand-200">
+                <Link to="/interview-prep" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-ink-900 hover:text-ink-600">
                   Practise these skills <ArrowRight className="h-3 w-3" />
                 </Link>
               </div>
@@ -219,12 +218,26 @@ export default function SkillGap() {
                               <Clock className="h-3 w-3" /> {step.estimated_hours}h
                             </span>
                             <span className="chip-blue">{step.skill}</span>
+                            {task && (
+                              <button
+                                type="button"
+                                onClick={() => toggleTask(task)}
+                                disabled={busyTask === task.id}
+                                aria-pressed={Boolean(done)}
+                                className={classNames(
+                                  'btn-sm ml-auto',
+                                  done ? 'btn border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'btn-secondary',
+                                )}
+                              >
+                                {done ? <><CheckCircle2 className="h-3.5 w-3.5" /> Done</> : 'Mark done'}
+                              </button>
+                            )}
                           </div>
                           <p className="mt-1.5 text-xs leading-relaxed text-ink-500">{step.description}</p>
 
                           <div className="mt-3 grid gap-3 md:grid-cols-2">
                             <div className="rounded-xl bg-ink-50 p-3">
-                              <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-500">
+                              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink-500">
                                 <BookOpen className="h-3 w-3" /> Study topics
                               </p>
                               <ul className="space-y-1">
@@ -236,7 +249,7 @@ export default function SkillGap() {
                               </ul>
                             </div>
                             <div className="rounded-xl bg-brand-50/70 p-3">
-                              <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-brand-600">
+                              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-brand-600">
                                 <FlaskConical className="h-3 w-3" /> Practice project
                               </p>
                               <p className="text-[11px] leading-relaxed text-ink-600">{step.practice_project}</p>
@@ -265,7 +278,7 @@ export default function SkillGap() {
                 </ul>
               </div>
 
-              <div className="card card-pad bg-gradient-to-br from-brand-50 to-violet-50/60">
+              <div className="card card-pad bg-brand-50/50">
                 <SectionHeading title="Preparation plan" />
                 <ol className="space-y-3">
                   {(report?.preparation_plan || []).map((item, i) => (

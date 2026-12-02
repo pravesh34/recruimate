@@ -58,13 +58,15 @@ def build_nodes(
         start = time.perf_counter()
         candidate = state["candidate"]
         job = state["job"]
-        report = compatibility_agent.analyze(candidate, job, state.get("resume_text", ""))
+        report, provider = await compatibility_agent.analyze_reviewed(
+            candidate, job, state.get("resume_text", "")
+        )
         ms = (time.perf_counter() - start) * 1000
         return {
             "compatibility": report,
-            "providers": {**state.get("providers", {}), "compatibility_agent": "deterministic"},
+            "providers": {**state.get("providers", {}), "compatibility_agent": provider},
             "activity": [
-                _event("compatibility_agent", "completed", "deterministic", f"{report.overall_score}/100", ms)
+                _event("compatibility_agent", "completed", provider, f"{report.overall_score}/100", ms)
             ],
         }
 

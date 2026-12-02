@@ -177,6 +177,40 @@ def generate_question_bank(
     return QuestionBank(questions=questions)
 
 
+# Expected points for HR and behavioural questions describe what a good answer *does*
+# ("present → past → future structure", "specific motivation") rather than words it
+# should contain, so literal keyword overlap scores good answers near zero. These
+# concepts map a rubric word to signals that the answer actually covers it.
+_RUBRIC_CONCEPTS: dict[str, tuple[str, ...]] = {
+    "present": ("i am ", "i'm ", "currently", "final-year", "final year", "student", "studying", "working as", "right now"),
+    "past": ("interned", "internship", "i built", "i worked", "i led", "previously", "i was", "i have built", "i developed", "last year"),
+    "future": ("i want", "looking to", "i hope", "next", "goal", "aim to", "would like", "grow", "learn"),
+    "motivation": ("because", "interested", "excited", "enjoy", "passion", "drawn to", "motivat", "why i", "i want"),
+    "proof": ("built", "shipped", "led", "improved", "reduced", "increased", "used by", "won", "%", "users", "students"),
+    "ability": ("built", "shipped", "led", "improved", "reduced", "increased", "used by", "won", "%"),
+    "situation": ("when ", "during", "at my", "in my", "we had", "there was"),
+    "action": ("i decided", "i built", "i added", "i wrote", "i set up", "i talked", "i proposed", "so i", "i then"),
+    "result": ("as a result", "result", "reduced", "improved", "increased", "cut ", "saved", "%", "learned"),
+    "trade-off": ("trade-off", "tradeoff", "instead of", "rather than", "downside", "cost of", "however"),
+    "example": ("for example", "for instance", "in my project", "at my", "when i", "i built"),
+}
+
+
+def _rubric_overlap(answer_l: str, points: list[str]) -> float:
+    """Fraction of rubric-style expected points the answer covers by concept."""
+    scored = hits = 0
+    for point in points or []:
+        point_l = point.lower()
+        concepts = [c for c in _RUBRIC_CONCEPTS if c in point_l]
+        if not concepts:
+            continue
+        scored += 1
+        covered = sum(1 for c in concepts if any(sig in answer_l for sig in _RUBRIC_CONCEPTS[c]))
+        if covered >= max(1, round(len(concepts) * 0.6)):
+            hits += 1
+    return hits / len(points) if scored else 0.0
+
+
 def _sentences(text: str) -> list[str]:
     return [s for s in re.split(r"(?<=[.!?])\s+|\n+", text or "") if s.strip()]
 
@@ -192,6 +226,7 @@ def evaluate_answer(
     lower = answer.lower()
 
     overlap = token_overlap(answer, question.expected_points) if question.expected_points else 0.0
+    overlap = max(overlap, _rubric_overlap((answer or "").lower(), question.expected_points))
     if not answer:
         return AnswerEvaluation(
             overall=0,

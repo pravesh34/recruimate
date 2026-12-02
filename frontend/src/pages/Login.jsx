@@ -85,30 +85,30 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-950 via-brand-900 to-[#111a3d] px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-ink-50 px-4 py-10">
       <div className="w-full max-w-5xl">
         <div className="grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-2">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 shadow-lift">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink-900">
                 <BrainCircuit className="h-5 w-5 text-white" />
               </div>
               <div>
-                <p className="text-[15px] font-bold tracking-tight text-white">RecruiMate</p>
-                <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-brand-200/70">
+                <p className="text-[15px] font-semibold text-ink-900">RecruiMate</p>
+                <p className="text-xs font-medium text-ink-500">
                   AI career coach
                 </p>
               </div>
             </div>
-            <h1 className="mt-6 text-2xl font-bold tracking-tight text-white">
+            <h1 className="mt-6 text-2xl font-semibold tracking-tight text-ink-900">
               Sign in to your workspace.
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-brand-100/70">
+            <p className="mt-2 text-sm leading-relaxed text-ink-500">
               Your resumes, analyses and interview history are private to your account.
             </p>
 
-            <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-brand-200/80">
+            <div className="mt-6 rounded-2xl border border-ink-200 bg-white p-4">
+              <p className="flex items-center gap-2 text-xs font-medium text-ink-500">
                 <ShieldCheck className="h-3.5 w-3.5" /> Demo accounts
               </p>
               <ul className="mt-3 space-y-1.5">
@@ -118,24 +118,24 @@ export default function Login() {
                       type="button"
                       onClick={() => useDemo(account)}
                       disabled={busy}
-                      className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left transition hover:bg-white/10 disabled:opacity-50"
+                      className="w-full rounded-xl border border-ink-200 bg-white px-3 py-2 text-left transition hover:bg-ink-50 disabled:opacity-50"
                     >
-                      <p className="text-xs font-semibold text-white">{account.name}</p>
-                      <p className="text-[11px] text-brand-100/60">
+                      <p className="text-xs font-semibold text-ink-900">{account.name}</p>
+                      <p className="text-[11px] text-ink-500">
                         {account.role} · {account.email}
                       </p>
                     </button>
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-[11px] text-brand-100/50">
-                All demo accounts use the password <span className="font-mono text-brand-100/80">{DEMO_PASSWORD}</span>
+              <p className="mt-3 text-[11px] text-ink-500">
+                All demo accounts use the password <span className="font-mono text-ink-500">{DEMO_PASSWORD}</span>
               </p>
             </div>
           </div>
 
           <div className="lg:col-span-3">
-            <div className="rounded-3xl bg-white p-6 shadow-lift sm:p-8">
+            <div className="rounded-2xl border border-ink-200 bg-white p-6 sm:p-8">
               <div className="mb-5 flex gap-1 rounded-xl bg-ink-100 p-1">
                 <button
                   type="button"

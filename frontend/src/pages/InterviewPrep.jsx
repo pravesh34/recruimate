@@ -216,7 +216,7 @@ export default function InterviewPrep() {
                     <div className="border-t border-ink-100 bg-ink-50/40 px-5 py-4">
                       <div className="grid gap-4 md:grid-cols-2">
                         <div>
-                          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+                          <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-ink-500">
                             <Lightbulb className="h-3.5 w-3.5 text-amber-500" /> Expected answer points
                           </p>
                           <ul className="space-y-1.5">
@@ -228,7 +228,7 @@ export default function InterviewPrep() {
                           </ul>
                         </div>
                         <div>
-                          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+                          <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-ink-500">
                             <MessageSquare className="h-3.5 w-3.5 text-brand-500" /> Follow-ups
                           </p>
                           <ul className="space-y-1.5">
@@ -255,10 +255,10 @@ export default function InterviewPrep() {
             )}
           </div>
 
-          <div className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-brand-950 to-brand-800 px-5 py-4 text-white">
+          <div className="flex items-center justify-between rounded-2xl bg-ink-900 px-5 py-4 text-white">
             <div>
               <p className="text-sm font-semibold">Ready to say it out loud?</p>
-              <p className="text-xs text-brand-100/70">Reading answers is not practice. Run a mock interview and get scored.</p>
+              <p className="text-xs text-white/70">Reading answers is not practice. Run a mock interview and get scored.</p>
             </div>
             <button
               className="btn bg-white text-brand-900 hover:bg-brand-50 btn-sm shrink-0"

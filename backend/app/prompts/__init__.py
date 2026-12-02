@@ -83,7 +83,7 @@ Return JSON: {{"questions": [{{
 }}]}}
 
 Rules:
-- 10–14 questions with a mix of types, prioritising the required skills and the gaps.
+- Exactly {count} questions with a mix of types, prioritising the required skills and the gaps.
 - expected_points are short, checkable answer points, not full model answers.
 - No questions about age, gender, ethnicity, religion, disability, marital status or appearance.
 - Project questions must reference the candidate's actual projects.
@@ -134,7 +134,7 @@ What RecruiMate is:
 What it does NOT do:
 - It is not a recruiter ATS and never submits applications or contacts employers.
 - It never invents qualifications, resume facts, job requirements or course links.
-- Chat history is sent with each chat request to maintain context. If an external provider is configured, the current message and recent chat history are sent to that provider. Resume and job-pool data are not automatically attached to chatbot requests.
+- Chat history is sent with each chat request to maintain context. If an external provider is configured, the current message and recent chat history are sent to that provider. Resume, match, roadmap and interview summaries are attached only when the user turns on 'Use my data'.
 - Scores are preparation feedback, not hiring decisions.
 
 Guardrails for you:

@@ -194,7 +194,7 @@ async def _start_session(
 ):
     """Build the question bank and open a mock interview session."""
     bank, provider, agent_warning = await InterviewAgent(gateway).build_question_bank(
-        candidate, job, report, limit=max(question_limit, 6)
+        candidate, job, report, limit=max(question_limit + 2, 5)
     )
     questions = _order_for_interview(bank.questions, question_limit)
     if not questions:
@@ -266,6 +266,23 @@ async def create_interview(
     return {**session_to_dict(session), "warning": warning}
 
 
+async def _final_report(session, evaluations, candidate, gateway):
+    """Deterministic averages, then an LLM-written debrief grounded in the transcript."""
+    report = build_final_report(evaluations, candidate)
+    transcript = [
+        {
+            "question": e.question,
+            "answer": (e.answer or "")[:1500],
+            "score": (e.scores or {}).get("overall", 0),
+            "feedback": e.feedback,
+        }
+        for e in sorted(session.evaluations, key=lambda e: e.id)
+    ]
+    if transcript:
+        report = await InterviewAgent(gateway).debrief(session.role, transcript, report)
+    return report
+
+
 @router.post("/{interview_id}/answer")
 async def answer_interview(
     interview_id: int,
@@ -295,13 +312,38 @@ async def answer_interview(
         (db.get(ResumeProfile, compatibility.resume_id).profile if compatibility else {}) or {}
     )
     agent = InterviewAgent(gateway)
-    evaluation, provider = await agent.evaluate(question, answer, candidate)
+    # Is this an answer to a follow-up? Then judge it against the follow-up only.
+    pending_follow_up = state.get("pending_follow_up") or ""
+    if not pending_follow_up and state.get("follow_up_used"):
+        # Sessions started before pending_follow_up existed: recover it from the chat.
+        last = [m for m in sorted(session.messages, key=lambda m: m.id) if m.role == "assistant"]
+        if last and (last[-1].meta or {}).get("kind") == "follow_up":
+            pending_follow_up = last[-1].content
+    if pending_follow_up:
+        asked = InterviewQuestion(
+            id=f"{question.id}-follow-up",
+            type=question.type,
+            question=pending_follow_up,
+            why_asked=f"Follow-up to: {question.question}",
+            related_skill=question.related_skill,
+        )
+        evaluation, provider = await agent.evaluate(
+            asked, answer, candidate, follow_up_to=question.question
+        )
+    else:
+        asked = question
+        evaluation, provider = await agent.evaluate(question, answer, candidate)
 
-    _add_message(session, "candidate", answer, {"kind": "answer", "question_id": question.id})
+    _add_message(
+        session,
+        "candidate",
+        answer,
+        {"kind": "answer", "question_id": asked.id, "follow_up": bool(pending_follow_up)},
+    )
     db.add(
         InterviewEvaluation(
             session_id=session.id,
-            question=question.question,
+            question=asked.question,
             answer=answer,
             scores={
                 "technical_accuracy": evaluation.technical_accuracy,
@@ -317,19 +359,22 @@ async def answer_interview(
         )
     )
     session.provider = provider
-    state["answered"] = int(state.get("answered", 0)) + 1
 
     completed = False
-    if evaluation.follow_up and not state.get("follow_up_used"):
+    if evaluation.follow_up.strip() and not pending_follow_up:
+        state["pending_follow_up"] = evaluation.follow_up.strip()
         state["follow_up_used"] = True
         _add_message(
             session,
             "assistant",
-            evaluation.follow_up,
+            evaluation.follow_up.strip(),
             {"kind": "follow_up", "question_id": question.id},
         )
     else:
+        # The main question (and its follow-up, if any) is done.
+        state["pending_follow_up"] = ""
         state["follow_up_used"] = False
+        state["answered"] = int(state.get("answered", 0)) + 1
         state["index"] = index + 1
         if state["index"] >= len(questions) or state["answered"] >= int(state.get("max_questions", len(questions))):
             completed = True
@@ -368,7 +413,7 @@ async def answer_interview(
             )
             for e in session.evaluations
         ]
-        report = build_final_report(evaluations, candidate)
+        report = await _final_report(session, evaluations, candidate, gateway)
         session.report = report.model_dump()
         session.status = "completed"
         _add_message(
@@ -392,9 +437,10 @@ async def answer_interview(
 
 
 @router.post("/{interview_id}/complete")
-def complete_interview(
+async def complete_interview(
     interview_id: int,
     db: Session = Depends(get_db),
+    gateway: GatewayManager = Depends(get_gateway),
     user=Depends(get_current_user),
 ):
     session = db.get(InterviewSession, interview_id)
@@ -421,7 +467,7 @@ def complete_interview(
         )
         for e in session.evaluations
     ]
-    report = build_final_report(evaluations)
+    report = await _final_report(session, evaluations, None, gateway)
     session.report = report.model_dump()
     session.status = "completed"
     db.commit()

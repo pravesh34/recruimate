@@ -58,6 +58,16 @@ class Settings(BaseSettings):
 
     # Default provider ("heuristic" works fully offline; configure a real one in Settings)
     default_provider: str = "heuristic"
+    # Multi-agent routing: give each agent its own provider so no single model
+    # (or free-tier quota) carries the whole pipeline. Format:
+    #   "chatbot=groq,interview_agent=groq,resume_agent=gemini:gemini-3.5-flash-lite"
+    # An agent whose provider has no key automatically uses the next configured
+    # cloud provider instead of dropping to heuristics.
+    agent_routes: str = (
+        "chatbot=groq:openai/gpt-oss-20b,compatibility_agent=groq:openai/gpt-oss-20b,"
+        "interview_agent=groq,gap_analysis_agent=groq,"
+        "resume_agent=gemini,job_agent=gemini"
+    )
     # Max successful LLM calls per user per UTC day (0 = unlimited). When the cap
     # is reached the gateway degrades gracefully to heuristic mode for the rest
     # of the day instead of erroring or draining a free-tier quota.
@@ -80,7 +90,24 @@ class Settings(BaseSettings):
     # Gemini
     gemini_api_key: str = ""
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
+
+    # NVIDIA NIM (build.nvidia.com) — free endpoints, ~40 requests/minute.
+    # NVIDIA may use free-tier inputs to improve its models: route only
+    # non-personal work (job postings) here.
+    nvidia_api_key: str = ""
+    nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
+    nvidia_model: str = "meta/llama-3.3-70b-instruct"
+
+    # Cerebras — very fast OpenAI-compatible inference.
+    cerebras_api_key: str = ""
+    cerebras_base_url: str = "https://api.cerebras.ai/v1"
+    cerebras_model: str = "gpt-oss-120b"
+
+    # Per-agent API keys, so agents never share one account's quota, e.g.
+    #   "compatibility_agent=<a second Gemini key from another Google Cloud project>"
+    # The key is used with that agent's routed provider.
+    agent_api_keys: str = ""
 
     # Self-hosted OpenCode server (session API, not OpenAI-compatible)
     opencode_base_url: str = "http://127.0.0.1:8080"

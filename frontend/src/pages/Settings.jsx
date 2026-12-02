@@ -226,7 +226,7 @@ export default function Settings() {
           <div className="flex-1">
             <SectionHeading
               title="Agent routing"
-              description="Use the default provider for every agent, or override specific agents. Compatibility and gap analysis are always deterministic."
+              description="Each agent runs on its own provider (set by AGENT_ROUTES in .env) and falls back to the next configured one if it fails. Override any agent here."
             />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div>
@@ -257,11 +257,17 @@ export default function Settings() {
                 <tbody className="divide-y divide-ink-100">
                   {agents.map((agent) => {
                     const override = routing.agent_overrides?.[agent.id] || {}
+                    const live = data?.effective_routes?.[agent.id]
                     return (
                       <tr key={agent.id}>
                         <td className="px-3 py-2.5">
                           <p className="font-semibold text-ink-800">{agent.label}</p>
                           <p className="text-[10px] text-ink-400">{agent.recommended}</p>
+                          {live && (
+                            <p className="mt-0.5 text-[10px] font-medium text-emerald-700">
+                              Now: {live.provider}{live.model ? ` · ${live.model}` : ''}
+                            </p>
+                          )}
                         </td>
                         <td className="px-3 py-2.5">
                           <select
@@ -269,7 +275,7 @@ export default function Settings() {
                             value={override.provider || ''}
                             onChange={(e) => setOverride(agent.id, 'provider', e.target.value)}
                           >
-                            <option value="">Use default</option>
+                            <option value="">{live ? `Automatic (${live.provider})` : 'Use default'}</option>
                             {providers.map((provider) => (
                               <option key={provider.provider} value={provider.provider}>
                                 {provider.label}

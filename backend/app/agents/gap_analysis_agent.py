@@ -38,6 +38,10 @@ class GapAnalysisAgent(BaseAgent):
             "For every priority skill, give focused topics, a buildable project with concrete milestones, "
             "and a realistic hour estimate. Projects should demonstrate the skill in a portfolio. "
             "Make the preparation plan sequenced and specific. Do not invent URLs or named courses. "
+            "Write each step's title and description in your own words: say what to learn, why this job "
+            "needs it, and how it builds on skills the candidate already has (from the matched skills). "
+            "Never use generic phrasing like 'Strengthen X' or 'Close the high-priority gap in X'; the "
+            "deterministic roadmap below only fixes the order and hour budget. "
             "Return every field in the requested JSON schema.\n\n"
             f"Compatibility report:\n{compatibility.model_dump_json()}\n\n"
             f"Prioritized skills and deterministic hour estimate:\n{baseline.model_dump_json()}\n\n"
@@ -47,7 +51,7 @@ class GapAnalysisAgent(BaseAgent):
             prompt, GapAnalysisReport,
             system="You are a practical career coach. Return valid JSON only.",
             temperature=0.35,
-            max_tokens=2800,
+            max_tokens=4000,
         )
         if generated is None:
             logger.warning("%s: using the deterministic roadmap: %s", self.name, error)

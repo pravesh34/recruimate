@@ -151,11 +151,11 @@ export default function Analytics() {
                 return (
                   <div className="space-y-3 text-sm leading-relaxed text-ink-600">
                     <div className="rounded-xl bg-amber-50 p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-600">Weakest category</p>
+                      <p className="text-xs font-medium text-amber-600">Weakest category</p>
                       <p className="mt-1 font-semibold text-ink-800">{weakest ? `${weakest.name} (${weakest.average}/100)` : 'Not enough data'}</p>
                     </div>
                     <div className="rounded-xl bg-red-50 p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-red-600">Most repeated gap</p>
+                      <p className="text-xs font-medium text-red-600">Most repeated gap</p>
                       <p className="mt-1 font-semibold text-ink-800">{topMissing ? `${topMissing.skill} (${topMissing.missing}×)` : 'No repeated gap'}</p>
                     </div>
                     <p className="text-xs leading-relaxed text-ink-500">

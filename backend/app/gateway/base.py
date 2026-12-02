@@ -299,9 +299,13 @@ class GeminiProvider(BaseProvider):
     label = "Google Gemini"
     notes = "Uses the Generative Language REST API."
 
-    def _url(self, method: str) -> str:
+    def _url(self, method: str, model: str | None = None) -> str:
         base = self.config.base_url.rstrip("/")
-        return f"{base}/models/{self.config.model}:{method}?key={self.config.api_key}"
+        return f"{base}/models/{model or self.config.model}:{method}"
+
+    def _key_headers(self) -> dict[str, str]:
+        # The key goes in a header, never the URL, so request logs cannot leak it.
+        return {"x-goog-api-key": self.config.api_key}
 
     @staticmethod
     def _to_contents(messages: list[ChatMessage]) -> tuple[list[dict], str]:
@@ -333,7 +337,11 @@ class GeminiProvider(BaseProvider):
         start = time.perf_counter()
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                resp = await client.post(self._url("generateContent"), json=payload)
+                resp = await client.post(
+                    self._url("generateContent", request.model),
+                    json=payload,
+                    headers=self._key_headers(),
+                )
         except httpx.HTTPError as exc:
             raise ProviderError(f"gemini network error: {exc}", retryable=True) from exc
         latency = (time.perf_counter() - start) * 1000
@@ -348,6 +356,7 @@ class GeminiProvider(BaseProvider):
             content = "".join(
                 part.get("text", "")
                 for part in data["candidates"][0]["content"]["parts"]
+                if not part.get("thought")
             )
         except (KeyError, IndexError) as exc:
             raise ProviderError("gemini returned an unexpected payload", retryable=True) from exc
@@ -355,7 +364,7 @@ class GeminiProvider(BaseProvider):
         return GatewayResponse(
             content=content,
             provider=self.name,
-            model=self.config.model,
+            model=request.model or self.config.model,
             latency_ms=round(latency, 1),
             prompt_tokens=int(usage.get("promptTokenCount", 0)),
             completion_tokens=int(usage.get("candidatesTokenCount", 0)),
@@ -369,7 +378,7 @@ class GeminiProvider(BaseProvider):
         try:
             async with httpx.AsyncClient(timeout=min(self.timeout, 12)) as client:
                 resp = await client.get(
-                    f"{self.config.base_url.rstrip('/')}/models?key={self.config.api_key}"
+                    f"{self.config.base_url.rstrip('/')}/models", headers=self._key_headers()
                 )
             latency = (time.perf_counter() - start) * 1000
             return self._health(
@@ -386,7 +395,7 @@ class GeminiProvider(BaseProvider):
         try:
             async with httpx.AsyncClient(timeout=15) as client:
                 resp = await client.get(
-                    f"{self.config.base_url.rstrip('/')}/models?key={self.config.api_key}"
+                    f"{self.config.base_url.rstrip('/')}/models", headers=self._key_headers()
                 )
             if resp.status_code >= 400:
                 return [self.config.model]

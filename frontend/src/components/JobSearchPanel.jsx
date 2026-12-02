@@ -271,7 +271,7 @@ export default function JobSearchPanel({ onImported }) {
       {/* Unified search form */}
       <div className="flex flex-wrap items-end gap-3">
         <label className="min-w-[220px] flex-[2]">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+          <span className="mb-1 block text-xs font-medium text-ink-500">
             Search term (optional)
           </span>
           <input
@@ -285,7 +285,7 @@ export default function JobSearchPanel({ onImported }) {
 
         {hasCliFields && (
           <label className="min-w-[170px] flex-1">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+            <span className="mb-1 block text-xs font-medium text-ink-500">
               Location
             </span>
             <input
@@ -299,7 +299,7 @@ export default function JobSearchPanel({ onImported }) {
 
         {hasCliFields && (
           <label className="w-24">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+            <span className="mb-1 block text-xs font-medium text-ink-500">
               Country
             </span>
             <input
@@ -324,7 +324,7 @@ export default function JobSearchPanel({ onImported }) {
         )}
 
         <label className="w-24">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+          <span className="mb-1 block text-xs font-medium text-ink-500">
             Count
           </span>
           <select

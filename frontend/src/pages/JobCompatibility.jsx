@@ -224,7 +224,7 @@ export default function JobCompatibility() {
       ) : (
         <>
           <div className="grid gap-6 xl:grid-cols-5">
-            <div className="card card-pad xl:col-span-3">
+            <div className="card card-pad min-w-0 xl:col-span-3">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
                   <h3 className="section-title">Job description</h3>
@@ -332,7 +332,7 @@ export default function JobCompatibility() {
                 <div ref={scoreRef} className="mt-5 border-t border-ink-100 pt-5">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+                      <p className="text-xs font-medium text-ink-500">
                         Overall match
                       </p>
                       <p
@@ -409,7 +409,7 @@ export default function JobCompatibility() {
               )}
             </div>
 
-            <div className="space-y-6 xl:col-span-2">
+            <div className="min-w-0 space-y-6 xl:col-span-2">
               {/* Quick check straight from the personal job pool */}
               {pool.length > 0 && (
                 <div className="card card-pad">
@@ -472,11 +472,11 @@ export default function JobCompatibility() {
                 <div className="mt-2 grid grid-cols-2 gap-2 text-center">
                   <div className="rounded-xl border border-ink-100 p-3">
                     <p className="text-lg font-bold text-ink-900">{resume.profile?.projects?.length || 0}</p>
-                    <p className="text-[10px] uppercase tracking-wide text-ink-400">Projects</p>
+                    <p className="text-xs text-ink-500">Projects</p>
                   </div>
                   <div className="rounded-xl border border-ink-100 p-3">
                     <p className="text-lg font-bold text-ink-900">{resume.profile?.years_experience || 0}</p>
-                    <p className="text-[10px] uppercase tracking-wide text-ink-400">Years exp.</p>
+                    <p className="text-xs text-ink-500">Years exp.</p>
                   </div>
                 </div>
                 <Link to="/resume" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700">
@@ -554,7 +554,7 @@ export default function JobCompatibility() {
                 />
               )}
               <div className="grid gap-6 xl:grid-cols-5" ref={reportRef}>
-                <div className="xl:col-span-2">
+                <div className="min-w-0 xl:col-span-2">
                   <ScoreCard report={report} score={result.overall_score} verdict={report?.verdict} />
                   <div className="mt-4 flex flex-wrap gap-2">
                     {result.gap_id && (
@@ -573,7 +573,7 @@ export default function JobCompatibility() {
                     </button>
                   </div>
                 </div>
-                <div className="card card-pad xl:col-span-3">
+                <div className="card card-pad min-w-0 xl:col-span-3">
                   <SectionHeading
                     title="Category breakdown"
                     description="Weights: skills 40% · experience 25% · projects 20% · education 10% · certifications 5%."

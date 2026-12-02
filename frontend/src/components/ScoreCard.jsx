@@ -11,12 +11,11 @@ export default function ScoreCard({ report, verdict, score, title = 'Overall mat
   return (
     <div className={classNames('card overflow-hidden', compact ? '' : 'card-pad')}>
       <div className="relative">
-        <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-brand-100/60 blur-2xl" />
         <div className="relative flex items-center gap-5 p-5">
           <ScoreRing score={value} size={compact ? 104 : 124} />
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">{title}</p>
-            <h3 className={classNames('mt-1 text-xl font-bold tracking-tight', tone.text)}>{label}</h3>
+            <p className="text-xs font-medium text-ink-500">{title}</p>
+            <h3 className={classNames('mt-1 text-xl font-semibold tracking-tight', tone.text)}>{label}</h3>
             {report?.explanation ? (
               <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-ink-500">{report.explanation}</p>
             ) : (

@@ -128,3 +128,45 @@ def test_llm_scores_are_validated():
     evaluation = AnswerEvaluation(technical_accuracy=80, overall=99)
     assert evaluation.overall == 99  # raw model value; agents recompute before persistence
     assert 0 <= evaluation.technical_accuracy <= 100
+
+
+def test_hr_answer_scored_on_rubric_concepts_not_literal_words():
+    """HR expected points describe a structure, not keywords; a good answer must still score well."""
+    from app.schemas import InterviewQuestion
+    from app.services.interview_service import evaluate_answer
+
+    question = InterviewQuestion(
+        question="Tell me about yourself and why you are interested in this role.",
+        type="hr",
+        expected_points=[
+            "A concise present → past → future structure",
+            "Specific motivation for the role",
+            "One proof point of relevant ability",
+        ],
+    )
+    good = evaluate_answer(
+        question,
+        "I am a final-year CSE student. I interned as a backend developer and built a FastAPI app used by "
+        "300+ students. I want this role because I enjoy building reliable APIs and want to learn system design.",
+    )
+    weak = evaluate_answer(question, "I like computers and coding. It is nice.")
+    assert good.relevance >= 60
+    assert good.overall > weak.overall + 30
+
+
+def test_project_bullets_under_a_title_stay_in_one_project():
+    from app.services.resume_parser import heuristic_resume_profile
+
+    profile = heuristic_resume_profile(
+        "Asha Rao\nasha@example.com\n\nProjects\nCampusConnect - events app\n- React + FastAPI app with JWT auth\n"
+        "- Deployed with Docker\n\nText Classifier\n- TF-IDF + Logistic Regression\n\nSkills\nPython, React\n"
+    )
+    assert [p.name for p in profile.projects] == ["CampusConnect - events app", "Text Classifier"]
+
+
+def test_skill_evidence_ignores_contact_line_and_skill_lists():
+    from app.services.scoring_service import _sentence_evidence
+
+    text = "Asha Rao\nasha@example.com | github.com/asha\nSkills\nPython, Git, Docker, React, SQL\n- Wrote pytest suites for the API."
+    assert _sentence_evidence(text, "Git") == ""
+    assert _sentence_evidence(text, "pytest") == "Wrote pytest suites for the API."

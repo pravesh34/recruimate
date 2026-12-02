@@ -20,6 +20,7 @@ import {
 import api, { apiError } from '../services/api'
 import { classNames, fmtDate, initials } from '../services/utils'
 import { EmptyState, ErrorBanner, LoadingBlock, ProgressBar, SectionHeading } from '../components/ui'
+import { sampleResumeFile } from '../services/sampleResume'
 
 const MAX_MB = 10
 
@@ -77,7 +78,7 @@ function UploadZone({ onUploaded, onError }) {
         className="hidden"
         onChange={(e) => handleFile(e.target.files?.[0])}
       />
-      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-100 to-violet-100 text-brand-600">
+      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-ink-200 bg-white text-ink-600">
         <Upload className="h-6 w-6" />
       </div>
       <h3 className="text-base font-semibold text-ink-900">Upload your resume</h3>
@@ -88,6 +89,9 @@ function UploadZone({ onUploaded, onError }) {
       <div className="mt-5">
         <button className="btn-primary" onClick={() => inputRef.current?.click()} disabled={busy}>
           {busy ? 'Parsing…' : 'Choose a file'}
+        </button>
+        <button className="btn-ghost ml-2" type="button" onClick={() => handleFile(sampleResumeFile())} disabled={busy}>
+          Try a sample resume
         </button>
       </div>
       {busy && (
@@ -160,22 +164,21 @@ export default function ResumeAnalysis() {
       ) : (
         <>
           <section className="card overflow-hidden">
-            <div className="relative bg-gradient-to-br from-brand-950 via-brand-900 to-[#1a2452] px-6 py-6 text-white">
-              <div className="absolute inset-0 bg-grid opacity-30" />
+            <div className="relative border-b border-ink-200 bg-paper px-6 py-6">
               <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 text-xl font-bold ring-1 ring-white/20">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ink-50 text-xl font-bold ring-1 ring-ink-200">
                     {initials(profile?.name)}
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-200/70">
+                    <p className="text-xs font-medium text-ink-600">
                       Resume profile
                     </p>
-                    <h2 className="text-xl font-bold tracking-tight">{profile?.name || 'Candidate'}</h2>
-                    <p className="mt-0.5 text-sm text-brand-100/70">
+                    <h2 className="display-title !text-[1.75rem]">{profile?.name || 'Candidate'}</h2>
+                    <p className="mt-0.5 text-sm text-ink-600">
                       {profile?.headline || 'Add a target role to sharpen your analysis'}
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-100/70">
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-600">
                       {profile?.email && <span className="flex items-center gap-1"><Mail className="h-3 w-3" /> {profile.email}</span>}
                       {profile?.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {profile.phone}</span>}
                       {profile?.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {profile.location}</span>}
@@ -183,15 +186,15 @@ export default function ResumeAnalysis() {
                   </div>
                 </div>
                 <div className="flex flex-col items-start gap-2 sm:items-end">
-                  <span className="chip border-white/20 bg-white/10 text-white">
+                  <span className="chip border-ink-200 bg-ink-50 text-ink-900">
                     <Sparkles className="h-3 w-3" /> {resume.provider === 'heuristic' ? 'Local heuristics' : resume.provider}
                   </span>
-                  <span className="text-[11px] text-brand-200/60">
+                  <span className="text-[11px] text-ink-500">
                     {resume.filename} · {fmtDate(resume.created_at)}
                   </span>
                   <button
                     type="button"
-                    className="btn btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20"
+                    className="btn btn-sm border-ink-200 bg-ink-50 text-ink-900 hover:bg-ink-100"
                     onClick={async (event) => {
                       const button = event.currentTarget
                       const previous = button.innerHTML
@@ -219,7 +222,7 @@ export default function ResumeAnalysis() {
                   >
                     <FileText className="h-3 w-3" /> Open my resume
                   </button>
-                  <Link to="/compatibility" className="btn bg-white text-brand-900 hover:bg-brand-50 btn-sm">
+                  <Link to="/compatibility" className="btn-primary btn-sm">
                     Match to a job <ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
@@ -233,7 +236,7 @@ export default function ResumeAnalysis() {
                 ['Projects', profile?.projects?.length || 0],
               ].map(([label, value]) => (
                 <div key={label}>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-400">{label}</p>
+                  <p className="text-xs font-medium text-ink-400">{label}</p>
                   <p className="mt-1 text-lg font-bold text-ink-900">{value}</p>
                 </div>
               ))}
@@ -341,10 +344,12 @@ export default function ResumeAnalysis() {
                             <GraduationCap className="h-4 w-4" />
                           </span>
                           <div>
-                            <p className="text-sm font-semibold text-ink-800">{item.degree}</p>
+                            <p className="text-sm font-semibold text-ink-800">
+                              {[item.degree, item.field].filter(Boolean).join(' in ')}
+                            </p>
                             <p className="text-xs text-ink-500">{item.institution}</p>
                             <p className="text-[11px] text-ink-400">
-                              {[item.start_year, item.end_year].filter(Boolean).join(' – ')}
+                              {[[item.start_year, item.end_year].filter(Boolean).join(' – '), item.details].filter(Boolean).join(' · ')}
                             </p>
                           </div>
                         </div>
@@ -401,7 +406,7 @@ export default function ResumeAnalysis() {
                 </ul>
               </div>
 
-              <div className="card card-pad bg-gradient-to-br from-brand-50 to-violet-50/60">
+              <div className="card card-pad bg-brand-50/50">
                 <SectionHeading title="Improvement suggestions" />
                 <ul className="space-y-2.5">
                   {(profile?.improvement_suggestions || []).map((item, i) => (

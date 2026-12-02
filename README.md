@@ -69,12 +69,40 @@ orchestrator. The UI reports which engine was used.
 
 - **Resume Agent** – PDF/DOCX/TXT parsing + structured extraction; merges deterministic parsing with an LLM when one is configured, so a model cannot erase facts it missed.
 - **Job Agent** – required/preferred split, responsibilities, education, minimum years, role category.
-- **Compatibility Agent** – deliberately LLM-free. Deterministic weights plus embedding similarity. Every score has an explanation and evidence.
-- **Gap Analysis Agent** – prioritised roadmap from a curated local knowledge base; never fabricates course links.
+- **Compatibility Agent** – deterministic weights plus embedding similarity, then an LLM recruiter review for single-job analysis: it credits equivalent skills only when it can quote the resume, rewrites the explanation, and its holistic score is blended 40% with the 60% deterministic score. Bulk pool ranking stays deterministic for speed.
+- **Gap Analysis Agent** – LLM-personalised roadmap (projects, milestones, hours) on top of a deterministic priority order; never fabricates course links.
 - **Interview Agent** – question bank + answer evaluation. LLM scores are blended 60/40 with deterministic checks and the weighted overall is always recomputed.
 - **Supervisor** – typed shared state, parallel resume/job branches, bounded work, error capture and activity trace.
-- **Chatbot Agent** – the floating helper. Guarded by a system prompt and a refusal policy, never reads the
-  resume or job pool unless the candidate pastes it in, and degrades to canned offline answers.
+- **Chatbot Agent** – the floating helper. Guarded by a system prompt and a refusal policy. With **Use my data**
+  on it sees a short summary of the user's own resume, latest match, roadmap and interview scores; it degrades
+  to canned offline answers without a key.
+
+### Multi-agent LLM routing
+
+Each agent runs on its own provider so no single free quota carries the whole pipeline (`AGENT_ROUTES` in `.env`):
+
+| Agent | Default route | Why |
+| --- | --- | --- |
+| Chatbot, Compatibility review | Groq `openai/gpt-oss-20b` | ~1–3 s replies |
+| Interview, Gap roadmap | Groq `openai/gpt-oss-120b` | strongest scoring and planning |
+| Resume, Job parsing | Gemini `gemini-3.5-flash-lite` | long documents |
+| Any failure / rate limit | next configured provider (OpenRouter, …) | resilience |
+
+An agent whose provider has no key uses the next configured cloud provider. Invalid structured output is
+repaired with one retry. Settings → Agent routing shows what each agent is using right now.
+
+### Voice mock interviews
+
+The interviewer speaks with a built-in macOS voice (`say`, via `/api/voice/tts`; browser speech synthesis is the
+fallback elsewhere). **Answer by voice** asks for microphone permission and transcribes in the browser (Web
+Speech API: Chrome, Edge, Safari); no audio is uploaded.
+
+### LinkedIn / Indeed job search
+
+Install [`jobs-cli`](https://github.com/thedavidweng/jobs-cli) and set `JOBS_CLI_ENABLED=true` (and
+`JOBS_CLI_BIN` if it is not on `PATH`). Search works without a LinkedIn login. When the CLI cannot open a
+LinkedIn job's details in guest mode, RecruiMate reads that one public posting page on the user's click.
+Read-only: RecruiMate never applies or contacts employers.
 
 ## Quickstart
 

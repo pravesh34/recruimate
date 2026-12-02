@@ -75,6 +75,15 @@ def env_defaults(provider: str) -> ProviderConfig:
             model=settings.ollama_model,
             enabled=False,
         )
+    if provider in ("nvidia", "cerebras"):
+        key = getattr(settings, f"{provider}_api_key")
+        return ProviderConfig(
+            provider=provider,
+            api_key=key,
+            base_url=getattr(settings, f"{provider}_base_url"),
+            model=getattr(settings, f"{provider}_model"),
+            enabled=bool(key),
+        )
     if provider == "custom":
         return ProviderConfig(provider="custom", enabled=False)
     raise ValueError(f"Unknown provider '{provider}'")

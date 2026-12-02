@@ -6,6 +6,7 @@ from collections import Counter, defaultdict  # noqa: F401
 from ..agents.compatibility_agent import CompatibilityAgent
 from ..schemas import CompatibilityReport, SkillMatch
 from .posting_profile import build_job_profile
+from .scoring_service import ScoringService
 
 
 def resolve_resume(db, user_id: int, resume_id: int | None):
@@ -116,10 +117,8 @@ def pool_report(analysis: dict, max_skills: int = 6) -> CompatibilityReport:
     """
     scores = analysis["scores"]
     average = round(sum(scores) / len(scores), 1) if scores else 0.0
-    verdict = (
-        "Strong match" if average >= 70 else "Good match" if average >= 55 else
-        "Stretch match" if average >= 35 else "Low match"
-    ) if scores else "Unscored"
+    # Same bands as the compatibility engine, so one score never gets two different labels.
+    verdict = ScoringService.verdict(average) if scores else "Unscored"
 
     missing_sorted = sorted(
         analysis["missing"].values(), key=lambda r: (-r["count"], r["label"].lower())

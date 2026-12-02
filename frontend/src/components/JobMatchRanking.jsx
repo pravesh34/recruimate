@@ -264,7 +264,7 @@ function MatchCard({ match, resumeId }) {
   )
 }
 
-export default function JobMatchRanking({ resumeId, limit = 8 }) {
+export default function JobMatchRanking({ resumeId, limit = 8, refreshKey }) {
   const [state, setState] = useState({ loading: true, error: '', matches: [], total: 0 })
   const [filter, setFilter] = useState('all')
 
@@ -287,14 +287,14 @@ export default function JobMatchRanking({ resumeId, limit = 8 }) {
   useEffect(() => {
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resumeId])
+  }, [resumeId, refreshKey])
 
   const visible = useMemo(() => {
     const list = state.matches || []
     if (filter === 'all') return list
     if (filter === 'strong') return list.filter((m) => m.compatibility_score >= 50)
-    if (filter === 'stretch') return list.filter((m) => m.compatibility_score >= 30 && m.compatibility_score < 50)
-    return list.filter((m) => m.compatibility_score < 30)
+    if (filter === 'stretch') return list.filter((m) => m.compatibility_score >= 35 && m.compatibility_score < 50)
+    return list.filter((m) => m.compatibility_score < 35)
   }, [state.matches, filter])
 
   return (
@@ -340,9 +340,9 @@ export default function JobMatchRanking({ resumeId, limit = 8 }) {
           <div className="mb-3 flex flex-wrap items-center gap-1.5">
             {[
               { key: 'all', label: `All ${state.matches.length}` },
-              { key: 'strong', label: 'Strong 50+' },
-              { key: 'stretch', label: 'Stretch 30-49' },
-              { key: 'weak', label: 'Below 30' },
+              { key: 'strong', label: 'Moderate or better · 50+' },
+              { key: 'stretch', label: 'Stretch · 35–49' },
+              { key: 'weak', label: 'Low · below 35' },
             ].map((option) => (
               <button
                 key={option.key}

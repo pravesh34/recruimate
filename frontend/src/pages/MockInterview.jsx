@@ -27,14 +27,13 @@ function StartScreen({ analyses, onStart, creating, error, selected, setSelected
   return (
     <div className="grid gap-6 xl:grid-cols-3">
       <div className="space-y-6 xl:col-span-2">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-[#1a2452] p-6 text-white shadow-lift sm:p-8">
-          <div className="absolute inset-0 bg-grid opacity-30" />
+        <div className="hero-panel">
           <div className="relative">
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-200/80">
+            <p className="flex items-center gap-2 text-xs font-medium text-ink-600">
               <Mic className="h-3.5 w-3.5" /> Mock interview
             </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight">Practice the conversation, not just the answers.</h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-brand-100/75">
+            <h2 className="mt-2">Practice the conversation, not just the answers.</h2>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-600">
               The interviewer asks one question at a time, evaluates each answer, follows up when it matters and
               produces a final report. You can stop early at any point.
             </p>
@@ -44,9 +43,9 @@ function StartScreen({ analyses, onStart, creating, error, selected, setSelected
                 ['Scored on six dimensions', BarChart3],
                 ['Follow-ups that probe depth', TrendingUp],
               ].map(([label, Icon]) => (
-                <div key={label} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
+                <div key={label} className="rounded-xl border border-ink-200 bg-ink-50 px-3 py-2.5">
                   <Icon className="mb-1 h-4 w-4 text-brand-300" />
-                  <p className="text-[11px] leading-snug text-brand-100/80">{label}</p>
+                  <p className="text-[11px] leading-snug text-ink-600">{label}</p>
                 </div>
               ))}
             </div>
@@ -186,20 +185,19 @@ function ReportView({ session, onRestart }) {
   return (
     <div className="space-y-6">
       <div className="card overflow-hidden">
-        <div className="relative bg-gradient-to-br from-brand-950 via-brand-900 to-[#1a2452] px-6 py-6 text-white">
-          <div className="absolute inset-0 bg-grid opacity-30" />
+        <div className="relative border-b border-ink-200 bg-paper px-6 py-6">
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-200/70">Interview report</p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight">{session.role}</h2>
-              <p className="mt-1 text-sm text-brand-100/70">
+              <p className="text-xs font-medium text-ink-600">Interview report</p>
+              <h2 className="mt-1">{session.role}</h2>
+              <p className="mt-1 text-sm text-ink-600">
                 {report.answered_questions || evaluations.length} answers evaluated · {fmtDateTime(session.created_at)}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <span className="chip border-white/15 bg-white/10 text-white">
+                <span className="chip border-ink-200 bg-white text-ink-700">
                   <Sparkles className="h-3 w-3" /> {report.readiness || 'Assessed'}
                 </span>
-                <span className="chip border-white/15 bg-white/10 text-white">
+                <span className="chip border-ink-200 bg-white text-ink-700">
                   <Mic className="h-3 w-3" /> {session.provider || 'heuristic'}
                 </span>
               </div>
@@ -263,7 +261,7 @@ function ReportView({ session, onRestart }) {
               ))}
             </ul>
           </div>
-          <div className="card card-pad bg-gradient-to-br from-brand-50 to-violet-50/60">
+          <div className="card card-pad bg-brand-50/50">
             <SectionHeading title="Recommendations" />
             <ul className="space-y-2">
               {(report.recommendations || []).map((item, i) => (
@@ -298,11 +296,11 @@ function ReportView({ session, onRestart }) {
                   <div className="border-t border-ink-100 bg-ink-50/40 px-5 py-4">
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
-                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-ink-400">Your answer</p>
+                        <p className="mb-1 text-xs font-medium text-ink-400">Your answer</p>
                         <p className="rounded-xl bg-white p-3 text-xs leading-relaxed text-ink-600">{evaluation.answer}</p>
                       </div>
                       <div>
-                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-ink-400">Feedback</p>
+                        <p className="mb-1 text-xs font-medium text-ink-400">Feedback</p>
                         <p className="rounded-xl bg-white p-3 text-xs leading-relaxed text-ink-600">{evaluation.feedback}</p>
                         <div className="mt-2 grid grid-cols-3 gap-2">
                           {SCORE_DIMENSIONS.map((dim) => (

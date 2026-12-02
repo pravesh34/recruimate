@@ -53,11 +53,11 @@ class ResumeAgent(BaseAgent):
             projects=llm.projects or base.projects,
             certifications=self._union(llm.certifications, base.certifications),
             achievements=self._union(llm.achievements, base.achievements),
-            resume_strengths=self._union(llm.resume_strengths, base.resume_strengths)[:8],
-            resume_weaknesses=self._union(llm.resume_weaknesses, base.resume_weaknesses)[:8],
-            improvement_suggestions=self._union(
-                llm.improvement_suggestions, base.improvement_suggestions
-            )[:8],
+            # The LLM read the whole resume; keyword-based notes (with their own,
+            # often different, counts) are only used when it returned none.
+            resume_strengths=(llm.resume_strengths or base.resume_strengths)[:8],
+            resume_weaknesses=(llm.resume_weaknesses or base.resume_weaknesses)[:8],
+            improvement_suggestions=(llm.improvement_suggestions or base.improvement_suggestions)[:8],
             unknown_fields=self._union(llm.unknown_fields, base.unknown_fields),
             years_experience=max(base.years_experience, llm.years_experience),
         )

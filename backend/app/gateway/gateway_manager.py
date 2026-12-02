@@ -36,6 +36,8 @@ PROVIDER_LABELS = {
     "openrouter": "OpenRouter",
     "groq": "Groq",
     "gemini": "Google Gemini",
+    "nvidia": "NVIDIA NIM",
+    "cerebras": "Cerebras",
     "opencode": "OpenCode server",
     "ollama": "Ollama (local)",
     "custom": "Custom endpoint",
@@ -46,6 +48,8 @@ PROVIDER_NOTES = {
     "openrouter": "One key, many models. Free router available; rate limits apply.",
     "groq": "Free-tier fast inference. Good for structured extraction.",
     "gemini": "Google AI Studio free tier. JSON output supported.",
+    "nvidia": "Free NIM endpoints (~40 req/min). May train on free-tier inputs: use for job postings, not resumes.",
+    "cerebras": "Very fast inference for chat-style agents. OpenAI-compatible.",
     "opencode": "Your self-hosted OpenCode session API. Restricted runtime recommended.",
     "ollama": "Local inference on your machine. No data leaves your device.",
     "custom": "Any OpenAI-compatible endpoint on an approved host.",
@@ -55,12 +59,16 @@ KNOWN_HOSTS = {
     "openrouter": {"openrouter.ai"},
     "groq": {"api.groq.com"},
     "gemini": {"generativelanguage.googleapis.com"},
+    "nvidia": {"integrate.api.nvidia.com"},
+    "cerebras": {"api.cerebras.ai"},
 }
 
 DEFAULT_MODELS = {
     "openrouter": settings.openrouter_model,
     "groq": settings.groq_model,
     "gemini": settings.gemini_model,
+    "nvidia": settings.nvidia_model,
+    "cerebras": settings.cerebras_model,
     "opencode": settings.opencode_model,
     "ollama": settings.ollama_model,
     "custom": "",
@@ -141,7 +149,9 @@ def build_config(provider: str, db_row: ProviderConfiguration | None = None) -> 
         temperature=db_row.temperature,
         max_tokens=db_row.max_tokens,
         is_paid=db_row.is_paid,
-        enabled=db_row.enabled,
+        # A key supplied through .env switches the provider on even when an
+        # older settings row was saved before the key existed.
+        enabled=db_row.enabled or (defaults.enabled and not db_row.api_key),
         agent_overrides=db_row.agent_overrides or {},
     )
 
@@ -265,18 +275,65 @@ class GatewayManager:
         )
 
     # ---------------------------------------------------------------- routing
+    def _env_routes(self) -> dict[str, tuple[str, str]]:
+        routes: dict[str, tuple[str, str]] = {}
+        for part in (settings.agent_routes or "").split(","):
+            if "=" not in part:
+                continue
+            agent, target = (x.strip() for x in part.split("=", 1))
+            provider, _, model = target.partition(":")
+            if agent and provider in ALL_PROVIDERS:
+                routes[agent] = (provider, model.strip())
+        return routes
+
+    def _usable(self, provider: str) -> bool:
+        cfg = self.configs.get(provider)
+        return bool(cfg and provider != "heuristic" and cfg.enabled and cfg.configured)
+
     def resolve(self, agent: str) -> tuple[str, ProviderConfig]:
+        """Pick the provider for one agent.
+
+        Order: explicit override saved in Settings -> AGENT_ROUTES from .env ->
+        default provider. If that provider is not usable, the first usable
+        cloud provider in the fallback order is chosen, so an agent only runs
+        heuristically when no LLM is configured at all.
+        """
         overrides = self.routing.get("agent_overrides", {})
         override = overrides.get(agent) or {}
-        provider = override.get("provider") or self.routing.get(
-            "default_provider", settings.default_provider
-        )
+        env_provider, env_model = self._env_routes().get(agent, ("", ""))
+        default = self.routing.get("default_provider", settings.default_provider)
+        if override.get("provider"):
+            provider, model = override["provider"], override.get("model") or ""
+        elif env_provider:
+            provider, model = env_provider, env_model
+        else:
+            provider, model = default, ""
         if provider not in self.configs:
-            provider = settings.default_provider
+            provider, model = settings.default_provider, ""
+        if provider == "heuristic" and override.get("provider") == "heuristic":
+            return provider, self.configs[provider]
+        if not self._usable(provider):
+            model = ""
+            for name in [default] + DEFAULT_FALLBACK_ORDER:
+                if self._usable(name):
+                    provider = name
+                    break
         cfg = self.configs[provider]
-        if override.get("model"):
-            cfg = replace(cfg, model=override["model"])
+        if model:
+            cfg = replace(cfg, model=model)
+        own_key = self._agent_keys().get(agent)
+        if own_key and provider not in ("heuristic", "ollama"):
+            cfg = replace(cfg, api_key=own_key)
         return provider, cfg
+
+    @staticmethod
+    def _agent_keys() -> dict[str, str]:
+        keys: dict[str, str] = {}
+        for part in (settings.agent_api_keys or "").split(","):
+            agent, _, key = part.partition("=")
+            if agent.strip() and key.strip():
+                keys[agent.strip()] = key.strip()
+        return keys
 
     def set_agent_override(self, agent: str, provider: str | None, model: str | None) -> None:
         routing = dict(self.routing)
@@ -331,6 +388,10 @@ class GatewayManager:
             return GeminiProvider(cfg, timeout=settings.request_timeout)
         if name == "ollama":
             return OllamaProvider(cfg, timeout=settings.request_timeout)
+        if name in ("nvidia", "cerebras"):
+            provider = CustomProvider(cfg, timeout=settings.request_timeout)
+            provider.name = name
+            return provider
         if name == "custom":
             return CustomProvider(cfg, timeout=settings.request_timeout)
         if name == "opencode":

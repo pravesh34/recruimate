@@ -6,7 +6,7 @@ export function PageHeader({ eyebrow, title, description, actions }) {
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="max-w-2xl">
         {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
-        <h2 className="text-2xl font-bold tracking-tight text-ink-900 sm:text-[28px]">{title}</h2>
+        <h2 className="text-xl font-semibold tracking-tight text-ink-900 sm:text-2xl">{title}</h2>
         {description && <p className="mt-1.5 text-sm leading-relaxed text-ink-500">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -14,7 +14,7 @@ export function PageHeader({ eyebrow, title, description, actions }) {
   )
 }
 
-export function ScoreRing({ score = 0, size = 128, stroke = 10, label = 'match' }) {
+export function ScoreRing({ score = 0, size = 128, stroke = 10, label = 'match', onDark = false }) {
   const safe = Math.max(0, Math.min(100, Number(score) || 0))
   const radius = (size - stroke) / 2
   const circumference = 2 * Math.PI * radius
@@ -22,7 +22,7 @@ export function ScoreRing({ score = 0, size = 128, stroke = 10, label = 'match' 
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#e8edf7" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={onDark ? 'rgba(255,255,255,0.14)' : '#EDEDED'} strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -37,10 +37,10 @@ export function ScoreRing({ score = 0, size = 128, stroke = 10, label = 'match' 
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={classNames('font-bold tabular-nums', size >= 120 ? 'text-3xl' : 'text-xl', tone.text)}>
+        <span className={classNames('font-semibold tabular-nums', size >= 120 ? 'text-3xl' : 'text-xl', onDark ? 'text-white' : tone.text)}>
           {Math.round(safe)}
         </span>
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-400">{label}</span>
+        <span className={classNames('text-[11px] font-medium', onDark ? 'text-white/60' : 'text-ink-500')}>{label}</span>
       </div>
     </div>
   )
@@ -55,18 +55,18 @@ export function StatCard({ icon: Icon, label, value, help, tone = 'brand', suffi
     ink: 'bg-ink-100 text-ink-600',
   }
   return (
-    <div className="card card-pad animate-fade-up">
+    <div className="card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">{label}</p>
-          <p className="mt-2 flex items-baseline gap-1 text-2xl font-bold tracking-tight text-ink-900">
+          <p className="text-xs font-medium text-ink-500">{label}</p>
+          <p className="mt-2 flex items-baseline gap-1 font-display text-[2.25rem] leading-none tabular-nums text-ink-900">
             {value}
-            {suffix && <span className="text-sm font-medium text-ink-400">{suffix}</span>}
+            {suffix && <span className="font-sans text-sm font-medium text-ink-500">{suffix}</span>}
           </p>
-          {help && <p className="mt-1 text-xs text-ink-400">{help}</p>}
+          {help && <p className="mt-2 text-xs text-ink-500">{help}</p>}
         </div>
         {Icon && (
-          <span className={classNames('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', tones[tone])}>
+          <span className={classNames('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', tones[tone])}>
             <Icon className="h-4 w-4" />
           </span>
         )}
@@ -90,12 +90,12 @@ export function EmptyState({ icon: Icon, title, description, action, compact = f
   return (
     <div
       className={classNames(
-        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink-200 bg-white/60 px-6 text-center',
-        compact ? 'py-8' : 'py-14',
+        'flex flex-col items-center justify-center rounded-xl border border-dashed border-ink-300 bg-ink-50/50 px-6 text-center',
+        compact ? 'py-8' : 'py-12',
       )}
     >
       {Icon && (
-        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-500">
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-ink-200 bg-white text-ink-500">
           <Icon className="h-5 w-5" />
         </div>
       )}
@@ -117,7 +117,7 @@ export function LoadingBlock({ label = 'Working…', compact = false }) {
 export function ErrorBanner({ message, onDismiss }) {
   if (!message) return null
   return (
-    <div className="mb-4 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+    <div className="mb-4 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
       <p className="flex-1">{message}</p>
       {onDismiss && (
@@ -153,7 +153,7 @@ export function Badge({ children, tone = 'ink', className = '' }) {
   return (
     <span
       className={classNames(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold',
+        'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium',
         tones[tone],
         className,
       )}

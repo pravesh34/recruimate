@@ -19,10 +19,21 @@ router = APIRouter(prefix="/api/providers", tags=["providers"])
 AGENTS = [
     {"id": "resume_agent", "label": "Resume Intelligence", "recommended": "Fast structured-output model"},
     {"id": "job_agent", "label": "Job Intelligence", "recommended": "Fast instruction-following model"},
-    {"id": "compatibility_agent", "label": "Compatibility", "recommended": "Deterministic — no LLM required"},
-    {"id": "gap_analysis_agent", "label": "Skill Gap Analysis", "recommended": "Deterministic — no LLM required"},
+    {"id": "compatibility_agent", "label": "Compatibility", "recommended": "Fast model for the recruiter review (score stays evidence-based)"},
+    {"id": "gap_analysis_agent", "label": "Skill Gap Analysis", "recommended": "Strong planning model with long JSON output"},
+    {"id": "chatbot", "label": "Helper chatbot", "recommended": "Fast conversational model"},
     {"id": "interview_agent", "label": "Interview Preparation", "recommended": "Strong conversational model"},
     {"id": "supervisor", "label": "Supervisor", "recommended": "Orchestration — inherits default provider"},
+]
+
+
+AGENT_NAMES = [
+    "resume_agent",
+    "job_agent",
+    "compatibility_agent",
+    "gap_analysis_agent",
+    "interview_agent",
+    "chatbot",
 ]
 
 
@@ -34,6 +45,12 @@ def list_providers(db: Session = Depends(get_db), gateway: GatewayManager = Depe
         "providers": [p.model_dump() for p in gateway.list_provider_info()],
         "routing": gateway.routing_info(),
         "agents": AGENTS,
+        # What each agent will actually use right now (after .env routes and fallbacks).
+        "effective_routes": {
+            agent: {"provider": provider, "model": cfg.model if provider != "heuristic" else ""}
+            for agent in AGENT_NAMES
+            for provider, cfg in [gateway.resolve(agent)]
+        },
         "fallback_order": DEFAULT_FALLBACK_ORDER,
         "allow_paid_fallback": settings.allow_paid_fallback,
         "embeddings": get_embedding_service().name,

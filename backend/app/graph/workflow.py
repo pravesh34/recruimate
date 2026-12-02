@@ -32,7 +32,7 @@ class SupervisorAgent:
         self.gateway = gateway
         self.resume_agent = ResumeAgent(gateway)
         self.job_agent = JobAgent(gateway)
-        self.compatibility_agent = CompatibilityAgent()
+        self.compatibility_agent = CompatibilityAgent(gateway)
         self.gap_agent = GapAnalysisAgent(gateway)
         self.interview_agent = InterviewAgent(gateway)
         self.nodes = build_nodes(

@@ -79,23 +79,21 @@ export default function JobSearch() {
     <div className="space-y-6">
       {error && <ErrorBanner message={error} />}
 
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-[#1a2452] p-6 text-white shadow-lift sm:p-8">
-        <div className="absolute inset-0 bg-grid opacity-40" />
-        <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-brand-500/20 blur-3xl" />
+      <div className="hero-panel">
         <div className="relative max-w-2xl">
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-200/80">
+          <p className="flex items-center gap-2 text-xs font-medium text-ink-600">
             <Sparkles className="h-3.5 w-3.5" /> Job search
           </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2 className="mt-2">
             Your target job pool, ranked against your resume.
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-brand-100/75">
+          <p className="mt-2 text-sm leading-relaxed text-ink-600">
             Pull real postings from live job boards into your personal pool, then let RecruiMate score
             every one against your extracted evidence — skills, projects, education and experience.
           </p>
           {hasResume && (
-            <p className="mt-3 text-xs text-brand-100/60">
-              Scoring against <span className="font-semibold text-white">{activeResume?.filename || 'your latest resume'}</span>
+            <p className="mt-3 text-xs text-ink-500">
+              Scoring against <span className="font-semibold text-ink-900">{activeResume?.filename || 'your latest resume'}</span>
               {typeof poolSize === 'number' && <> · {poolSize} job{poolSize === 1 ? '' : 's'} in your pool</>}
             </p>
           )}
@@ -130,7 +128,7 @@ export default function JobSearch() {
       )}
 
       {hasResume ? (
-        <JobMatchRanking resumeId={selectedId ?? resume?.id} limit={20} />
+        <JobMatchRanking resumeId={selectedId ?? resume?.id} limit={20} refreshKey={poolSize} />
       ) : (
         <EmptyState
           icon={Upload}
@@ -144,25 +142,7 @@ export default function JobSearch() {
         />
       )}
 
-      <div className="card card-pad">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink-50 text-brand-600">
-              <Briefcase className="h-4 w-4" />
-            </span>
-            <div>
-              <h3 className="section-title">Add a job manually</h3>
-              <p className="mt-0.5 text-xs text-ink-500">
-                Paste any description or posting URL — it joins the pool and ranking immediately.
-              </p>
-            </div>
-          </div>
-          <Link to="/compatibility" className="text-xs font-semibold text-brand-600 hover:text-brand-700">
-            Analyse a job →
-          </Link>
-        </div>
-        <p className="text-xs leading-relaxed text-ink-500">{resumeCountLabel(activeResume, poolSize)}</p>
-      </div>
+      <AddJobManually poolSize={poolSize} onAdded={refreshPool} />
 
       {insights?.jobs_scored > 0 && (
         <div className="card card-pad">
@@ -211,13 +191,105 @@ export default function JobSearch() {
   )
 }
 
-function resumeCountLabel(resume, poolSize) {
-  if (typeof poolSize === 'number') {
-    return `${poolSize} job${poolSize === 1 ? '' : 's'} in your target pool. Import more from a board or paste a description to compare wider.`
+function AddJobManually({ poolSize, onAdded }) {
+  const [mode, setMode] = useState('text')
+  const [text, setText] = useState('')
+  const [url, setUrl] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [added, setAdded] = useState(null)
+
+  const ready = mode === 'text' ? text.trim().length >= 40 : /^https?:\/\/\S+$/i.test(url.trim())
+
+  async function submit(e) {
+    e.preventDefault()
+    if (!ready || busy) return
+    setBusy(true)
+    setError('')
+    setAdded(null)
+    try {
+      const res = await api.addToPool(mode === 'text' ? { description: text.trim() } : { url: url.trim() })
+      setAdded(res.job)
+      setText('')
+      setUrl('')
+      await onAdded?.()
+    } catch (err) {
+      setError(apiError(err))
+    } finally {
+      setBusy(false)
+    }
   }
-  const count = resume?.total_jobs ?? resume?.job_count
-  if (typeof count === 'number') {
-    return `${count} job${count === 1 ? '' : 's'} in the ranking pool. Add more to compare wider.`
-  }
-  return 'Every posting you import or analyse stays in your pool and is re-ranked whenever you refresh.'
+
+  return (
+    <form className="card card-pad" onSubmit={submit}>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ink-200 text-ink-600">
+            <Briefcase className="h-4 w-4" />
+          </span>
+          <div>
+            <h3 className="section-title">Add a job manually</h3>
+            <p className="mt-0.5 text-xs text-ink-500">
+              Paste a description or a public posting link. It joins your pool and the ranking above updates.
+            </p>
+          </div>
+        </div>
+        <div className="flex rounded-lg border border-ink-200 p-0.5 text-xs font-medium" role="tablist">
+          {[
+            ['text', 'Paste text'],
+            ['url', 'From link'],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={mode === key}
+              onClick={() => setMode(key)}
+              className={`rounded-md px-2.5 py-1 ${mode === key ? 'bg-ink-900 text-white' : 'text-ink-600 hover:bg-ink-100'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {mode === 'text' ? (
+        <textarea
+          className="input min-h-[140px] resize-y"
+          placeholder={'Junior Backend Engineer\nAcme | Bengaluru | Full-time\n\nRequirements\n- Python, FastAPI, PostgreSQL…'}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          aria-label="Job description"
+        />
+      ) : (
+        <input
+          className="input"
+          type="url"
+          placeholder="https://company.com/careers/backend-engineer"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          aria-label="Job posting link"
+        />
+      )}
+
+      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      {added && (
+        <p className="mt-2 text-xs text-emerald-700">
+          Added “{added.title}”{added.company ? ` at ${added.company}` : ''} to your pool.
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-ink-500">
+          {typeof poolSize === 'number'
+            ? `${poolSize} job${poolSize === 1 ? '' : 's'} in your target pool.`
+            : 'Every job you add stays in your pool.'}
+          {mode === 'text' && text.trim().length > 0 && text.trim().length < 40 && ' Paste at least 40 characters.'}
+        </p>
+        <button type="submit" className="btn-primary" disabled={!ready || busy}>
+          {busy ? 'Adding…' : 'Add to pool'}
+        </button>
+      </div>
+    </form>
+  )
 }
