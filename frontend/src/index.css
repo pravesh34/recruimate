@@ -2,16 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Figma-style UI: flat neutral canvas, 1px borders, one blue for actions, 8px controls. */
+/* Flat neutral canvas, 1px borders, one blue for actions. Geist only; type, spacing and motion come from fixed scales. */
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
-    font-feature-settings: 'cv11', 'ss01';
+  }
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+  p, li {
+    text-wrap: pretty;
   }
   body {
-    @apply bg-ink-50 text-ink-900 font-sans antialiased;
+    @apply bg-black text-ink-900 font-sans antialiased;
+    color-scheme: dark;
   }
   ::selection {
     @apply bg-brand-100 text-ink-900;
@@ -20,33 +26,61 @@
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-ink-200 bg-white;
+    @apply relative isolate rounded-2xl border border-white/[0.07] bg-surface/90 backdrop-blur-xl;
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  }
+  /* Spotlight: a soft light follows the cursor across any card (position set in main.jsx). */
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(60, 155, 255, 0.09), transparent 45%);
+  }
+  .card:hover::before {
+    opacity: 1;
+  }
+  /* Interactive cards lift gently on hover. */
+  .card-hover {
+    @apply transition-[transform,border-color] duration-300 hover:-translate-y-0.5 hover:border-white/15;
   }
   .card-pad {
     @apply p-5 sm:p-6;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-300 active:scale-[0.98]
       focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1
       disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800;
+    @apply btn bg-brand-600 text-white hover:bg-brand-500 active:bg-brand-600;
+    background-image: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+    background-size: 250% 100%;
+    background-position: 150% 0;
+    box-shadow: 0 0 0 1px rgba(125, 187, 255, 0.25) inset, 0 8px 24px -10px rgba(43, 140, 245, 0.8);
+    transition: background-position 900ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-primary:hover {
+    background-position: -50% 0;
   }
   .btn-secondary {
-    @apply btn border border-ink-200 bg-white text-ink-800 hover:bg-ink-50;
+    @apply btn border border-white/10 bg-white/[0.04] text-ink-800 backdrop-blur hover:border-white/20 hover:bg-white/[0.08];
   }
   .btn-ghost {
     @apply btn text-ink-600 hover:bg-ink-100 hover:text-ink-900;
   }
   .btn-danger {
-    @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
+    @apply btn border border-red-200 bg-surface text-red-700 hover:bg-red-50;
   }
   .btn-sm {
     @apply rounded-md px-2.5 py-1.5 text-xs;
   }
   .input {
-    @apply w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-900
+    @apply w-full rounded-lg border border-ink-200 bg-surface px-3 py-2 text-sm text-ink-900
       placeholder:text-ink-400 hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500;
   }
   .label {
@@ -71,7 +105,7 @@
     @apply chip border-violet-100 bg-violet-50 text-violet-700;
   }
   .section-title {
-    @apply text-[15px] font-semibold text-ink-900;
+    @apply text-base font-semibold tracking-tight text-ink-900;
   }
   .eyebrow {
     @apply text-xs font-semibold text-brand-600;
@@ -80,33 +114,124 @@
     @apply text-sm text-ink-500;
   }
   .nav-section {
-    @apply px-3 pb-1 pt-4 text-[11px] font-semibold text-ink-400;
+    @apply px-3 pb-1 pt-5 text-xs font-medium text-white/40;
   }
   .nav-link {
-    @apply flex items-center gap-2.5 rounded-md px-3 py-[7px] text-[13px] font-medium text-ink-600
-      transition-colors hover:bg-ink-100 hover:text-ink-900;
+    @apply relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-white/60
+      transition-colors duration-300 hover:bg-white/5 hover:text-white;
   }
   .nav-link-active {
-    @apply bg-brand-50 text-brand-700 hover:bg-brand-50 hover:text-brand-700;
+    @apply bg-white/10 text-white hover:bg-white/10 hover:text-white;
   }
-  /* Page banner: a sheet of paper with an editorial serif headline, like the cover of a report. */
+  /* Page banner: a sheet of paper with a large headline, like the cover of a report. */
   .hero-panel {
-    @apply relative overflow-hidden rounded-2xl border border-ink-200 bg-paper p-6 text-ink-900 sm:p-8;
+    @apply relative isolate overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0D0D0D]/80 p-6 text-ink-900 backdrop-blur-xl sm:p-10;
   }
   .hero-panel h2,
   .display-title {
-    @apply font-display text-[2rem] font-normal leading-[1.1] tracking-[-0.01em] text-ink-900 sm:text-[2.5rem];
+    background-image: linear-gradient(90deg, #FFFFFF, #9B9B9B);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    @apply font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl;
   }
   .hero-panel h2 em,
   .display-title em {
-    @apply italic text-brand-700;
+    @apply not-italic;
+    -webkit-text-fill-color: theme('colors.brand.600');
   }
   .divider {
     @apply h-px w-full bg-ink-200;
   }
   .scroll-thin {
     scrollbar-width: thin;
-    scrollbar-color: #cdcdcd transparent;
+    scrollbar-color: #3d3d3d transparent;
+  }
+}
+
+/* Named text styles (Heading / Title / Body / Button / Caption), each built from one Tailwind scale step. */
+@layer components {
+  .heading-1 { @apply text-6xl font-semibold tracking-tight; }
+  .heading-2 { @apply text-5xl font-semibold tracking-tight; }
+  .heading-3 { @apply text-4xl font-semibold tracking-tight; }
+  .heading-4 { @apply text-3xl font-semibold tracking-tight; }
+  .heading-5 { @apply text-2xl font-semibold tracking-tight; }
+  .heading-6 { @apply text-xl font-semibold; }
+  .title-1 { @apply text-xl font-medium; }
+  .title-2 { @apply text-lg font-medium; }
+  .title-3 { @apply text-base font-medium; }
+  .title-4 { @apply text-sm font-medium; }
+  .title-5 { @apply text-xs font-medium; }
+  .body-1 { @apply text-base font-semibold; }
+  .body-3 { @apply text-base font-normal; }
+  .body-4 { @apply text-sm font-semibold; }
+  .body-5 { @apply text-sm font-medium; }
+  .body-6 { @apply text-sm font-normal; }
+  .caption-3 { @apply text-xs font-semibold; }
+  .caption-4 { @apply text-xs font-medium; }
+  .caption-5 { @apply text-xs font-normal; }
+
+  /* Big numbers: tabular figures keep digits aligned as they count up. */
+  .numeral {
+    @apply font-sans font-semibold tabular-nums tracking-tighter;
+  }
+
+  /* Skeleton loaders shaped like the real layout, with a soft sweep. */
+  .skeleton {
+    @apply relative overflow-hidden rounded-md bg-ink-100;
+  }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 animate-shimmer;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  }
+
+  /* Page entrance: direct children rise in, one after another (capped at ~400ms). */
+  .stagger > * {
+    @apply animate-fade-up;
+  }
+  .stagger > *:nth-child(2) { animation-delay: 60ms; }
+  .stagger > *:nth-child(3) { animation-delay: 120ms; }
+  .stagger > *:nth-child(4) { animation-delay: 180ms; }
+  .stagger > *:nth-child(5) { animation-delay: 240ms; }
+  .stagger > *:nth-child(6) { animation-delay: 300ms; }
+  .stagger > *:nth-child(n + 7) { animation-delay: 360ms; }
+
+  /* Tagline reveal: words start muted and light up one at a time. */
+  .tagline-word {
+    color: rgba(245, 245, 245, 0.22);
+    transition: color 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tagline-word.is-lit {
+    color: #f5f5f5;
+  }
+  .tagline-accent.is-lit {
+    color: theme('colors.brand.400');
+  }
+
+  /* Scroll reveal: set by useReveal(); rises 32px and fades in once. */
+  .reveal {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1), transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .reveal {
+    transform: none;
+  }
+  .skeleton::after {
+    display: none;
   }
 }
 
