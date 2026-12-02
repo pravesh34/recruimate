@@ -150,7 +150,7 @@ export default function InterviewPrep() {
       <PoolJobPicker
         icon={Brain}
         title="Prep for a job from my pool"
-        description="Pick one of your saved jobs — RecruiMate scores it against your resume and builds the question bank from it."
+        description="Pick a saved job to build its question bank."
         actionLabel="Build question bank"
         onPick={generateFromPool}
         busy={poolBusy}
@@ -160,7 +160,7 @@ export default function InterviewPrep() {
         <EmptyState
           icon={FileSearch}
           title="Analyse a job first"
-          description="Questions are tailored to a specific role. Run a compatibility analysis, then come back for your bank."
+          description="Analyse a job first; questions are written for that role."
           action={<Link to="/compatibility" className="btn-primary">Analyse a job</Link>}
         />
       ) : generating && !bank ? (
@@ -175,11 +175,11 @@ export default function InterviewPrep() {
                   onClick={() => setFilter(value)}
                   className={classNames(
                     'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition',
-                    filter === value ? 'bg-white text-brand-700 shadow-sm' : 'text-ink-500 hover:text-ink-700',
+                    filter === value ? 'bg-surface text-brand-700 shadow-sm' : 'text-ink-500 hover:text-ink-700',
                   )}
                 >
                   {label}
-                  <span className="rounded-full bg-ink-100 px-1.5 text-[10px] text-ink-500">{counts[value] || 0}</span>
+                  <span className="rounded-full bg-ink-100 px-1.5 text-xs text-ink-500">{counts[value] || 0}</span>
                 </button>
               ))}
             </div>
@@ -233,7 +233,7 @@ export default function InterviewPrep() {
                           </p>
                           <ul className="space-y-1.5">
                             {(question.follow_ups || []).map((followUp) => (
-                              <li key={followUp} className="rounded-lg bg-white px-3 py-2 text-xs leading-relaxed text-ink-600">
+                              <li key={followUp} className="rounded-lg bg-surface px-3 py-2 text-xs leading-relaxed text-ink-600">
                                 {followUp}
                               </li>
                             ))}
@@ -241,7 +241,7 @@ export default function InterviewPrep() {
                         </div>
                       </div>
                       {question.why_asked && (
-                        <p className="mt-3 flex gap-2 rounded-lg bg-white px-3 py-2 text-[11px] leading-relaxed text-ink-500">
+                        <p className="mt-3 flex gap-2 rounded-lg bg-surface px-3 py-2 text-xs leading-relaxed text-ink-500">
                           <Target className="mt-0.5 h-3 w-3 shrink-0 text-brand-400" /> {question.why_asked}
                         </p>
                       )}
@@ -255,13 +255,13 @@ export default function InterviewPrep() {
             )}
           </div>
 
-          <div className="flex items-center justify-between rounded-2xl bg-ink-900 px-5 py-4 text-white">
+          <div className="flex items-center justify-between rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4 text-ink-900">
             <div>
               <p className="text-sm font-semibold">Ready to say it out loud?</p>
               <p className="text-xs text-white/70">Reading answers is not practice. Run a mock interview and get scored.</p>
             </div>
             <button
-              className="btn bg-white text-brand-900 hover:bg-brand-50 btn-sm shrink-0"
+              className="btn bg-surface text-brand-900 hover:bg-brand-50 btn-sm shrink-0"
               onClick={() => navigate('/mock-interview', { state: { compatibilityId: Number(compatibilityId) } })}
             >
               Practise now <ArrowRight className="h-3.5 w-3.5" />

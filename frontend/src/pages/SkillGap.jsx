@@ -5,18 +5,16 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
-  Compass,
   FlaskConical,
   ListChecks,
   Loader2,
   Route,
-  Sparkles,
-  Target,
 } from 'lucide-react'
 import api, { apiError } from '../services/api'
 import PoolJobPicker from '../components/PoolJobPicker'
 import { classNames, fmtDate } from '../services/utils'
 import { EmptyState, ErrorBanner, LoadingBlock, ProgressBar, SectionHeading } from '../components/ui'
+import { GapRoute } from '../components/scene'
 
 export default function SkillGap() {
   const [params] = useSearchParams()
@@ -28,6 +26,17 @@ export default function SkillGap() {
   const [busyTask, setBusyTask] = useState(null)
   const [buildingRoadmap, setBuildingRoadmap] = useState(false)
   const [error, setError] = useState('')
+  const [roleTitle, setRoleTitle] = useState('Target role')
+
+  // The role at the end of the route comes from the analysis this roadmap was built from.
+  const compatibilityId = gap?.compatibility_id
+  useEffect(() => {
+    if (!compatibilityId) return
+    api
+      .getCompatibility(compatibilityId)
+      .then((c) => setRoleTitle(c?.job_title || 'Target role'))
+      .catch(() => setRoleTitle('Target role'))
+  }, [compatibilityId])
 
   useEffect(() => {
     let cancelled = false
@@ -98,6 +107,13 @@ export default function SkillGap() {
   if (loading) return <LoadingBlock label="Loading your roadmap…" />
 
   const report = gap?.report
+  // Route data: each roadmap step becomes a gate, done when its task is complete.
+  const routeSteps = (report?.learning_roadmap || []).map((step) => ({
+    skill: step.skill,
+    hours: step.estimated_hours,
+    priority: step.priority,
+    done: Boolean(gap?.tasks?.find((t) => t.skill === step.skill)?.completed),
+  }))
   const progress = gap?.progress || { completed: 0, total: 0, percent: 0 }
 
   return (
@@ -107,7 +123,7 @@ export default function SkillGap() {
       <PoolJobPicker
         icon={Route}
         title="Create a roadmap for a job from my pool"
-        description="RecruiMate reads the job's own requirements, prioritises your missing skills and builds a personalised learning plan — no pasting needed."
+        description="Pick a saved job to plan its gaps."
         actionLabel="Create roadmap"
         onPick={createRoadmap}
         busy={buildingRoadmap}
@@ -117,71 +133,53 @@ export default function SkillGap() {
         <EmptyState
           icon={Route}
           title="No roadmap yet"
-          description="Analyse a job description first. RecruiMate prioritises the missing skills and generates a personalised plan."
+          description="Analyse a job first to get a plan for its gaps."
           action={<Link to="/compatibility" className="btn-primary">Analyse a job</Link>}
         />
       ) : (
         <>
-          <section className="hero-panel">
-            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-2xl">
-                <p className="eyebrow text-ink-600">Learning roadmap</p>
-                <h2 className="mt-1">
-                  {report?.priority_skills?.length
-                    ? `Close ${report.priority_skills.length} priority gaps`
-                    : 'Deepen your existing strengths'}
+          <section className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#050505]">
+            <GapRoute
+              role={roleTitle}
+              steps={routeSteps}
+              done={routeSteps.map((step) => step.done)}
+              className="h-[420px] w-full sm:h-[520px]"
+              label={`Route to ${roleTitle}: ${progress.completed} of ${progress.total} gaps closed.`}
+            />
+            <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-4 p-5 sm:p-8">
+              <div>
+                <h2 className="heading-5 text-white sm:heading-4">
+                  {report?.priority_skills?.length ? `${report.priority_skills.length} gaps to ${roleTitle}` : 'Deepen your strengths'}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-ink-600">{report?.summary}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <span className="chip border-ink-200 bg-white text-ink-700">
-                    <Clock className="h-3 w-3" /> {Math.round(report?.total_estimated_hours || 0)} focused hours
-                  </span>
-                  <span className="chip border-ink-200 bg-white text-ink-700">
-                    <ListChecks className="h-3 w-3" /> {progress.completed}/{progress.total} tasks
-                  </span>
-                  <span className="chip border-ink-200 bg-white text-ink-700">
-                    <Sparkles className="h-3 w-3" /> {fmtDate(gap.created_at)}
-                  </span>
-                </div>
-              </div>
-              <div className="w-full max-w-xs rounded-2xl border border-ink-200 bg-ink-50 p-4">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-ink-600">Preparation progress</span>
-                  <span className="font-bold text-ink-900">{Math.round(progress.percent)}%</span>
-                </div>
-                <ProgressBar value={progress.percent} tone="bg-emerald-400" className="mt-2 bg-ink-50" />
-                <p className="mt-3 text-[11px] leading-relaxed text-ink-500">
-                  Mark tasks complete as you finish them. Your dashboard and analytics update automatically.
+                <p className="caption-4 mt-2 flex flex-wrap gap-x-4 gap-y-1 text-white/50">
+                  <span className="inline-flex items-center gap-1.5"><Clock className="h-3 w-3" /> {Math.round(report?.total_estimated_hours || 0)} hours</span>
+                  <span className="inline-flex items-center gap-1.5"><ListChecks className="h-3 w-3" /> {progress.completed} of {progress.total} closed</span>
                 </p>
-                <Link to="/interview-prep" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-ink-900 hover:text-ink-600">
-                  Practise these skills <ArrowRight className="h-3 w-3" />
-                </Link>
               </div>
+              <div className="pointer-events-auto flex items-center gap-2">
+                {options.length > 1 && (
+                  <select className="input w-auto bg-black/60 py-2 text-xs backdrop-blur" value={gap.id} onChange={(e) => switchGap(e.target.value)} aria-label="Roadmap">
+                    {options.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {fmtDate(option.created_at)} · {option.priority_skills?.slice(0, 2).join(', ') || 'Roadmap'}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+            <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 border-t border-white/[0.06] bg-black/60 px-5 py-3 backdrop-blur-xl sm:px-8">
+              <ProgressBar value={progress.percent} tone="bg-brand-400" className="flex-1 bg-white/10" />
+              <span className="numeral text-sm text-white">{Math.round(progress.percent)}%</span>
+              <Link to="/interview-prep" className="caption-3 inline-flex items-center gap-1 text-white/70 hover:text-white">
+                Practise these <ArrowRight className="h-3 w-3" />
+              </Link>
             </div>
           </section>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(report?.priority_skills || []).map((skill) => (
-                <span key={skill} className="chip-amber">
-                  <Target className="h-3 w-3" /> {skill}
-                </span>
-              ))}
-            </div>
-            {options.length > 1 && (
-              <select className="input w-auto py-2 text-xs" value={gap.id} onChange={(e) => switchGap(e.target.value)}>
-                {options.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {fmtDate(option.created_at)} — {option.priority_skills?.slice(0, 2).join(', ') || 'Roadmap'}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-
           <div className="grid gap-6 xl:grid-cols-3">
             <div className="space-y-4 xl:col-span-2">
-              <SectionHeading title="Your roadmap" description="Ordered by job importance. Each step includes topics and a practice artefact." />
+              <SectionHeading title="Your roadmap" />
               <ol className="space-y-4">
                 {(report?.learning_roadmap || []).map((step) => {
                   const task = gap.tasks?.find((t) => t.skill === step.skill)
@@ -196,7 +194,7 @@ export default function SkillGap() {
                             'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold transition',
                             done
                               ? 'border-emerald-500 bg-emerald-500 text-white'
-                              : 'border-ink-200 bg-white text-ink-500 hover:border-brand-400 hover:text-brand-600',
+                              : 'border-ink-200 bg-surface text-ink-500 hover:border-brand-400 hover:text-brand-600',
                           )}
                           aria-label={done ? 'Mark incomplete' : 'Mark complete'}
                         >
@@ -242,7 +240,7 @@ export default function SkillGap() {
                               </p>
                               <ul className="space-y-1">
                                 {(step.study_topics || []).map((topic) => (
-                                  <li key={topic} className="flex gap-1.5 text-[11px] leading-relaxed text-ink-600">
+                                  <li key={topic} className="flex gap-1.5 text-xs leading-relaxed text-ink-600">
                                     <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand-400" /> {topic}
                                   </li>
                                 ))}
@@ -252,7 +250,7 @@ export default function SkillGap() {
                               <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-brand-600">
                                 <FlaskConical className="h-3 w-3" /> Practice project
                               </p>
-                              <p className="text-[11px] leading-relaxed text-ink-600">{step.practice_project}</p>
+                              <p className="text-xs leading-relaxed text-ink-600">{step.practice_project}</p>
                             </div>
                           </div>
                         </div>
@@ -269,7 +267,7 @@ export default function SkillGap() {
                 <ul className="space-y-2.5">
                   {(report?.recommended_projects || []).map((project, i) => (
                     <li key={i} className="rounded-xl border border-ink-100 p-3 text-xs leading-relaxed text-ink-600">
-                      <span className="mb-1 flex h-5 w-5 items-center justify-center rounded-md bg-violet-50 text-[10px] font-bold text-violet-600">
+                      <span className="mb-1 flex h-5 w-5 items-center justify-center rounded-md bg-violet-50 text-xs font-bold text-violet-600">
                         {i + 1}
                       </span>
                       {project}
@@ -283,7 +281,7 @@ export default function SkillGap() {
                 <ol className="space-y-3">
                   {(report?.preparation_plan || []).map((item, i) => (
                     <li key={i} className="flex gap-2 text-xs leading-relaxed text-ink-700">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-bold text-brand-600 shadow-sm">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-bold text-brand-600 shadow-sm">
                         {i + 1}
                       </span>
                       {item}
@@ -292,30 +290,6 @@ export default function SkillGap() {
                 </ol>
               </div>
 
-              <div className="card card-pad">
-                <SectionHeading title="Study topics" />
-                <div className="flex flex-wrap gap-1.5">
-                  {(report?.study_topics || []).map((topic) => (
-                    <span key={topic} className="chip">{topic}</span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="card card-pad">
-                <div className="flex items-start gap-3">
-                  <Compass className="h-5 w-5 shrink-0 text-brand-500" />
-                  <div>
-                    <p className="text-sm font-semibold text-ink-800">Next best action</p>
-                    <p className="mt-1 text-xs leading-relaxed text-ink-500">
-                      Finish the first roadmap step, then run a mock interview that focuses on{' '}
-                      <span className="font-semibold text-ink-700">{report?.priority_skills?.[0] || 'your top gap'}</span>.
-                    </p>
-                    <Link to="/mock-interview" className="btn-primary btn-sm mt-3">
-                      Start mock interview
-                    </Link>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </>

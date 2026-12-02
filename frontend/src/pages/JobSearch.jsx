@@ -88,8 +88,7 @@ export default function JobSearch() {
             Your target job pool, ranked against your resume.
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-600">
-            Pull real postings from live job boards into your personal pool, then let RecruiMate score
-            every one against your extracted evidence — skills, projects, education and experience.
+            Pull live postings into your pool. Each one is scored against your resume.
           </p>
           {hasResume && (
             <p className="mt-3 text-xs text-ink-500">
@@ -114,7 +113,7 @@ export default function JobSearch() {
             <select
               value={selectedId ?? ''}
               onChange={(e) => setSelectedId(Number(e.target.value))}
-              className="rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+              className="rounded-xl border border-ink-200 bg-surface px-3 py-2 text-sm font-medium text-ink-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
             >
               {resumes.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -174,7 +173,7 @@ export default function JobSearch() {
                 <div className="min-w-0">
                   <span className="text-sm font-semibold text-ink-900">{u.skill}</span>
                   {u.partial && (
-                    <span className="ml-2 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                    <span className="ml-2 rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-bold text-emerald-700">
                       partial credit
                     </span>
                   )}
@@ -245,7 +244,7 @@ function AddJobManually({ poolSize, onAdded }) {
               role="tab"
               aria-selected={mode === key}
               onClick={() => setMode(key)}
-              className={`rounded-md px-2.5 py-1 ${mode === key ? 'bg-ink-900 text-white' : 'text-ink-600 hover:bg-ink-100'}`}
+              className={`rounded-md px-2.5 py-1 ${mode === key ? 'bg-white text-black' : 'text-ink-600 hover:bg-ink-100'}`}
             >
               {label}
             </button>

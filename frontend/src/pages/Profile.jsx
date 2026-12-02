@@ -293,7 +293,7 @@ export default function Profile() {
                       {p.tech?.length ? (
                         <div className="mt-2 flex flex-wrap gap-1">
                           {p.tech.map((t) => (
-                            <span key={t} className="chip text-[10px]">
+                            <span key={t} className="chip text-xs">
                               {t}
                             </span>
                           ))}
@@ -486,7 +486,7 @@ export default function Profile() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 rounded-xl bg-white/70 px-3 py-2 text-[11px] leading-relaxed text-ink-500">
+          <p className="mt-4 rounded-xl bg-surface/70 px-3 py-2 text-xs leading-relaxed text-ink-500">
             Suggestions never invent experience. Rewrite with what you actually did, using action → tool → result.
           </p>
         </section>

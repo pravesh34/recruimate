@@ -14,11 +14,11 @@ import {
 } from 'lucide-react'
 import api, { apiError } from '../services/api'
 import { fmtDate, scoreTone } from '../services/utils'
-import ScoreCard from '../components/ScoreCard'
 import JobMatchRanking from '../components/JobMatchRanking'
 import PipelineManager from '../components/PipelineManager'
 import { ScoreTrend } from '../components/SkillChart'
-import { EmptyState, ErrorBanner, LoadingBlock, ProgressBar, StatCard } from '../components/ui'
+import { CountUp, EmptyState, ErrorBanner, LoadingBlock, ProgressBar, StatCard } from '../components/ui'
+import { MatchField } from '../components/scene'
 
 export default function Dashboard() {
   const [data, setData] = useState(null)
@@ -33,7 +33,15 @@ export default function Dashboard() {
       .finally(() => setLoading(false))
   }, [])
 
-  if (loading) return <LoadingBlock label="Loading your workspace…" />
+  // The latest report's matched and missing skills drive the Match Field scene.
+  const latestId = data?.latest_analysis?.id
+  const [matchReport, setMatchReport] = useState(null)
+  useEffect(() => {
+    if (!latestId) return
+    api.getCompatibility(latestId).then(setMatchReport).catch(() => setMatchReport(null))
+  }, [latestId])
+
+  if (loading) return <LoadingBlock label="Loading your workspace" />
   if (error) return <ErrorBanner message={error} />
   const candidate = data?.candidate || {}
   const stats = data?.stats || {}
@@ -46,21 +54,18 @@ export default function Dashboard() {
   }))
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       <section className="hero-panel">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-end">
+        <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-end">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-ink-500">
-              {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · Preparation report
-            </p>
-            <h2 className="mt-3">
+            <h2>
               {hasResume ? (
                 <>
                   {greeting()}, <em>{candidate.name?.split(' ')[0] || 'there'}</em>.
                 </>
               ) : (
                 <>
-                  Let’s get you <em>interview-ready</em>.
+                  Let’s get you <em>interview ready</em>.
                 </>
               )}
             </h2>
@@ -93,6 +98,9 @@ export default function Dashboard() {
             jobTitle={latest?.job_title}
           />
         </div>
+        {matchReport && (
+          <MatchFieldPanel report={matchReport} skills={candidate.skills || []} />
+        )}
       </section>
 
       <NextSteps stats={stats} hasResume={hasResume} />
@@ -131,7 +139,7 @@ export default function Dashboard() {
         <EmptyState
           icon={FileText}
           title="Your dashboard will come alive after your first upload"
-          description="Upload a PDF, DOCX or TXT resume. Your data stays local unless you explicitly configure an external LLM provider."
+          description="Upload a PDF, DOCX or TXT resume."
           action={
             <Link to="/resume" className="btn-primary">
               <Upload className="h-4 w-4" /> Upload resume
@@ -143,10 +151,7 @@ export default function Dashboard() {
           <div className="space-y-6 xl:col-span-3">
             <div className="card card-pad">
               <div className="mb-4 flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="section-title">Compatibility trend</h3>
-                  <p className="mt-0.5 text-xs text-ink-500">Every saved analysis, oldest to newest.</p>
-                </div>
+                <h3 className="section-title">Compatibility trend</h3>
                 <Link to="/analytics" className="text-xs font-semibold text-brand-600 hover:text-brand-700">
                   Full analytics →
                 </Link>
@@ -172,20 +177,6 @@ export default function Dashboard() {
           </div>
 
           <div className="space-y-6 xl:col-span-2">
-            {latest ? (
-              <ScoreCard
-                report={{ category_scores: [], explanation: `Latest analysis for ${latest.job_title}.` }}
-                score={latest.score}
-                verdict={latest.verdict}
-                title="Latest compatibility"
-                compact
-              />
-            ) : (
-              <div className="card card-pad">
-                <EmptyState compact icon={Target} title="No compatibility score yet" description="Paste a job description to compare it with your resume." />
-              </div>
-            )}
-
             <div className="card card-pad">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h3 className="section-title">Skill gaps</h3>
@@ -197,12 +188,7 @@ export default function Dashboard() {
               </div>
               {gap ? (
                 <>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(gap.priority_skills || []).map((skill) => (
-                      <span key={skill} className="chip-amber">{skill}</span>
-                    ))}
-                  </div>
-                  <div className="mt-4">
+                  <div>
                     <div className="mb-1.5 flex items-center justify-between text-xs">
                       <span className="font-medium text-ink-600">Preparation progress</span>
                       <span className="font-semibold text-ink-700">{Math.round(gap.progress_percent)}%</span>
@@ -241,7 +227,7 @@ export default function Dashboard() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs font-semibold text-ink-800">{session.role}</p>
-                          <p className="text-[11px] text-ink-400">{fmtDate(session.created_at)}</p>
+                          <p className="text-xs text-ink-400">{fmtDate(session.created_at)}</p>
                         </div>
                         <ArrowRight className="h-3.5 w-3.5 text-ink-300" />
                       </Link>
@@ -335,18 +321,18 @@ function NextSteps({ stats, hasResume }) {
                 className="group flex items-center gap-3 rounded-lg sm:flex-col sm:gap-2 sm:text-center"
               >
                 <span
-                  className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ring-4 ring-white transition-transform group-hover:scale-110 ${
+                  className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-4 ring-surface transition-transform group-hover:scale-110 ${
                     isDone
                       ? 'bg-emerald-500 text-white'
                       : isNext
                         ? 'bg-brand-600 text-white shadow-[0_0_0_4px_theme(colors.brand.100)]'
-                        : 'border-2 border-ink-300 bg-white text-ink-500'
+                        : 'border-2 border-ink-300 bg-surface text-ink-500'
                   }`}
                 >
                   {isDone ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
                 </span>
                 <span
-                  className={`text-[13px] leading-snug ${
+                  className={`text-xs leading-snug ${
                     isNext ? 'font-semibold text-brand-700' : isDone ? 'text-ink-500' : 'text-ink-700'
                   } group-hover:underline`}
                 >
@@ -375,6 +361,34 @@ const BANDS = [
   { from: 80, to: 100, label: 'Strong', on: 'bg-emerald-600', off: 'bg-emerald-100' },
 ]
 
+// Match Field: your skills and the role's requirements as two constellations. Matched skills
+// bridge across with light; missing requirements reach toward you and fall short.
+function MatchFieldPanel({ report, skills }) {
+  const r = report.report || {}
+  const matched = (r.matched_skills || []).map((m) => m.skill)
+  const missing = (r.missing_skills || []).map((m) => m.skill)
+  const data = { role: report.job_title || 'Target role', score: report.overall_score, matched, missing, skills }
+  return (
+    <div className="relative -mx-6 -mb-6 mt-8 border-t border-white/[0.06] sm:-mx-10 sm:-mb-10">
+      <MatchField
+        data={data}
+        className="h-[380px] w-full sm:h-[460px]"
+        label={`Match field for ${data.role}: ${matched.length} matched skills, ${missing.length} missing.`}
+      />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6">
+        <div className="flex flex-wrap gap-2">
+          <span className="caption-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3 py-1 text-ink-700 backdrop-blur">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand-400 shadow-[0_0_8px_2px_rgba(60,155,255,0.7)]" /> {matched.length} matched, bridged
+          </span>
+          <span className="caption-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3 py-1 text-ink-700 backdrop-blur">
+            <span className="h-2 w-2 rounded-full border border-[#F5A524]" /> {missing.length} gaps, still out of reach
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function ReadinessScale({ score, average, count, jobTitle }) {
   const has = typeof score === 'number'
   const value = has ? Math.max(0, Math.min(100, score)) : 0
@@ -384,14 +398,12 @@ function ReadinessScale({ score, average, count, jobTitle }) {
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-ink-500">Latest match</p>
-          <p className="font-display text-[3.5rem] leading-none tabular-nums text-ink-900">
-            {has ? Math.round(value) : '—'}
-            <span className="ml-1 font-sans text-sm text-ink-500">/100</span>
+          <p className="numeral text-7xl text-ink-900">
+            {has ? <CountUp value={Math.round(value)} /> : '—'}
+            <span className="ml-1 text-sm font-normal tracking-normal text-ink-500">/100</span>
           </p>
         </div>
-        <p className={`pb-1 text-right text-sm font-semibold ${has ? tone.text : 'text-ink-500'}`}>
-          {has ? tone.label : 'Not assessed yet'}
-        </p>
+        <p className={`pb-2 text-right text-sm font-semibold ${has ? tone.text : 'text-ink-500'}`}>{has ? `${tone.label} match` : 'Not assessed yet'}</p>
       </div>
       <div className="relative mt-4" role="img" aria-label={has ? `Latest match ${Math.round(value)} of 100, ${tone.label}` : 'No match yet'}>
         <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
@@ -401,12 +413,16 @@ function ReadinessScale({ score, average, count, jobTitle }) {
           })}
         </div>
         {has && (
-          <span
-            className="absolute -top-1.5 h-5 w-[3px] -translate-x-1/2 rounded-full bg-ink-900 ring-2 ring-paper"
-            style={{ left: `${value}%` }}
-          />
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-1.5 h-5 animate-fade-up">
+            <span
+              className="absolute left-0 top-0 h-5 w-full transition-transform duration-700"
+              style={{ transform: `translateX(${value}%)` }}
+            >
+              <span className="absolute left-0 top-0 h-5 w-[3px] -translate-x-1/2 rounded-full bg-ink-900 ring-2 ring-paper" />
+            </span>
+          </span>
         )}
-        <div className="mt-2 flex text-[11px] text-ink-500">
+        <div className="mt-2 flex text-xs text-ink-500">
           {BANDS.map((band) => (
             <span key={band.label} style={{ width: `${band.to - band.from}%` }} className="truncate pr-1">
               {band.label}

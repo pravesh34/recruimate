@@ -34,7 +34,7 @@ export default function ScoreCard({ report, verdict, score, title = 'Overall mat
                   </span>
                   <span className="font-semibold tabular-nums text-ink-700">
                     {Math.round(category.score)}
-                    <span className="ml-1 text-[10px] font-normal text-ink-400">
+                    <span className="ml-1 text-xs font-normal text-ink-400">
                       {Math.round(category.weight * 100)}%
                     </span>
                   </span>

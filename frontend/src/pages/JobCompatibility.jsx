@@ -58,7 +58,7 @@ function SkillGroup({ title, tone, items, icon: Icon, emptyText }) {
           >
             {item.skill}
             {item.status === 'partial' && item.matched_with && (
-              <span className="text-[10px] opacity-70">≈ {item.matched_with}</span>
+              <span className="text-xs opacity-70">≈ {item.matched_with}</span>
             )}
           </span>
         ))}
@@ -249,7 +249,7 @@ export default function JobCompatibility() {
                     }}
                     className={classNames(
                       'flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition',
-                      mode === value ? 'bg-white text-brand-700 shadow-sm' : 'text-ink-500 hover:text-ink-700',
+                      mode === value ? 'bg-surface text-brand-700 shadow-sm' : 'text-ink-500 hover:text-ink-700',
                     )}
                   >
                     <Icon className="h-3.5 w-3.5" /> {label}
@@ -259,7 +259,7 @@ export default function JobCompatibility() {
 
               {mode === 'paste' && (
                 <textarea
-                  className="input min-h-[220px] resize-y font-mono text-[12.5px] leading-relaxed"
+                  className="input min-h-[220px] resize-y font-mono text-xs leading-relaxed"
                   placeholder="Paste the full job description here…"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
@@ -274,7 +274,7 @@ export default function JobCompatibility() {
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                   />
-                  <p className="mt-2 text-[11px] leading-relaxed text-ink-400">
+                  <p className="mt-2 text-xs leading-relaxed text-ink-400">
                     Private and localhost URLs are blocked. If a site blocks fetching, paste the text instead.
                   </p>
                 </div>
@@ -308,7 +308,7 @@ export default function JobCompatibility() {
               )}
 
               {mode === 'paste' && !text && (
-                <button className="mt-2 text-[11px] font-semibold text-brand-600 hover:text-brand-700" onClick={() => setText(SAMPLE)}>
+                <button className="mt-2 text-xs font-semibold text-brand-600 hover:text-brand-700" onClick={() => setText(SAMPLE)}>
                   Use a sample job description
                 </button>
               )}
@@ -323,9 +323,6 @@ export default function JobCompatibility() {
                   {running ? 'Running agents…' : 'Run full agent workflow'}
                 </button>
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-ink-400">
-                The full workflow runs resume + job intelligence, compatibility, gap analysis and interview preparation.
-              </p>
 
               {/* The score appears right here, directly under the buttons — no scrolling. */}
               {result && (
@@ -374,8 +371,8 @@ export default function JobCompatibility() {
                     {(report?.category_scores || []).map((category) => (
                       <div key={category.name} className="rounded-xl bg-ink-50 px-3 py-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold text-ink-700">{category.name}</span>
-                          <span className="text-[11px] font-bold text-ink-500">{category.score}%</span>
+                          <span className="text-xs font-semibold text-ink-700">{category.name}</span>
+                          <span className="text-xs font-bold text-ink-500">{category.score}%</span>
                         </div>
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink-200">
                           <div
@@ -387,7 +384,7 @@ export default function JobCompatibility() {
                     ))}
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs">
                     <span className="chip border-emerald-200 bg-emerald-50 text-emerald-700">
                       {report?.matched_skills?.length || 0} matched
                     </span>
@@ -399,7 +396,7 @@ export default function JobCompatibility() {
                     </span>
                     <button
                       type="button"
-                      className="text-[11px] font-semibold text-brand-600 hover:text-brand-700"
+                      className="text-xs font-semibold text-brand-600 hover:text-brand-700"
                       onClick={() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                     >
                       View full breakdown ↓
@@ -466,7 +463,7 @@ export default function JobCompatibility() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-ink-800">Technical skills</p>
-                    <p className="truncate text-[11px] text-ink-500">{(resume.profile?.skills || []).slice(0, 8).join(', ')}</p>
+                    <p className="truncate text-xs text-ink-500">{(resume.profile?.skills || []).slice(0, 8).join(', ')}</p>
                   </div>
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-center">
@@ -504,7 +501,7 @@ export default function JobCompatibility() {
                         >
                           <span
                             className={classNames(
-                              'flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-bold',
+                              'flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold',
                               item.overall_score >= 65 ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600',
                             )}
                           >
@@ -512,7 +509,7 @@ export default function JobCompatibility() {
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-xs font-semibold text-ink-800">{item.job_title || 'Role'}</span>
-                            <span className="text-[10px] text-ink-400">{fmtDate(item.created_at)}</span>
+                            <span className="text-xs text-ink-400">{fmtDate(item.created_at)}</span>
                           </span>
                         </button>
                       </li>
@@ -581,7 +578,7 @@ export default function JobCompatibility() {
                   <CategoryBars categories={report?.category_scores || []} />
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {(report?.category_scores || []).map((category) => (
-                      <p key={category.name} className="rounded-lg bg-ink-50 px-2.5 py-2 text-[11px] leading-relaxed text-ink-500">
+                      <p key={category.name} className="rounded-lg bg-ink-50 px-2.5 py-2 text-xs leading-relaxed text-ink-500">
                         <span className="font-semibold text-ink-600">{category.name}:</span> {category.explanation}
                       </p>
                     ))}

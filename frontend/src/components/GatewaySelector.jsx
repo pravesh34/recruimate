@@ -112,7 +112,7 @@ export default function GatewaySelector({ provider, health, onSave, onTest, onLo
             {provider.is_paid && <Badge tone="red">Paid</Badge>}
             {draft.enabled && <Badge tone="blue">Enabled</Badge>}
           </div>
-          <p className="mt-0.5 truncate text-[11px] text-ink-500">
+          <p className="mt-0.5 truncate text-xs text-ink-500">
             {provider.model || 'No model selected'} {provider.base_url ? `· ${provider.base_url}` : ''}
           </p>
         </div>
@@ -236,7 +236,7 @@ export default function GatewaySelector({ provider, health, onSave, onTest, onLo
               </div>
 
               {provider.provider === 'opencode' && (
-                <div className="flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
+                <div className="flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
                   <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   Use a dedicated restricted OpenCode server. This adapter only creates a temporary session, sends one
                   prompt and deletes the session — but the runtime may still have tools enabled server-side.
@@ -253,14 +253,14 @@ export default function GatewaySelector({ provider, health, onSave, onTest, onLo
                   Test connection
                 </button>
                 {!provider.configured && (
-                  <span className="text-[11px] text-ink-400">Add credentials and save before testing.</span>
+                  <span className="text-xs text-ink-400">Add credentials and save before testing.</span>
                 )}
               </div>
 
               {(testResult || health) && (
                 <div
                   className={classNames(
-                    'rounded-xl px-3 py-2 text-[11px] leading-relaxed',
+                    'rounded-xl px-3 py-2 text-xs leading-relaxed',
                     testResult?.healthy ?? health?.healthy
                       ? 'bg-emerald-50 text-emerald-800'
                       : 'bg-red-50 text-red-700',
@@ -275,7 +275,7 @@ export default function GatewaySelector({ provider, health, onSave, onTest, onLo
                   </p>
                   <p className="mt-0.5 break-words">{testResult?.detail || health?.detail || 'No detail.'}</p>
                   {(testResult?.reply || health?.latency_ms) && (
-                    <p className="mt-0.5 text-[10px] opacity-80">
+                    <p className="mt-0.5 text-xs opacity-80">
                       {testResult?.reply ? `Reply: ${testResult.reply}` : `Latency: ${health.latency_ms} ms`}
                     </p>
                   )}

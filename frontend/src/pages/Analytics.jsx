@@ -59,7 +59,7 @@ export default function Analytics() {
         <EmptyState
           icon={BarChart3}
           title="Analytics start with your first analysis"
-          description="Compare a resume with a job, complete a mock interview, and this page will show whether you are improving."
+          description="Analyse a job and finish a mock interview to see your progress here."
           action={<Link to="/compatibility" className="btn-primary">Analyse a job</Link>}
         />
       ) : (

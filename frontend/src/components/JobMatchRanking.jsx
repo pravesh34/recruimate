@@ -94,11 +94,11 @@ function MatchCard({ match, resumeId }) {
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-ink-50 text-[11px] font-bold text-ink-500">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-ink-50 text-xs font-bold text-ink-500">
               {match.rank}
             </span>
             <p className="text-sm font-semibold text-ink-900">{match.title}</p>
-            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+            <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
               verdictTone === 'green'
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                 : verdictTone === 'amber'
@@ -191,7 +191,7 @@ function MatchCard({ match, resumeId }) {
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="text-[11px] font-semibold text-brand-600 hover:text-brand-700"
+            className="text-xs font-semibold text-brand-600 hover:text-brand-700"
           >
             {open ? 'Hide' : 'Why?'}
           </button>
@@ -200,7 +200,7 @@ function MatchCard({ match, resumeId }) {
               href={match.url}
               target="_blank"
               rel="noreferrer noopener"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-600 hover:text-brand-700"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700"
             >
               Apply <ArrowUpRight className="h-3 w-3" />
             </a>
@@ -349,10 +349,10 @@ export default function JobMatchRanking({ resumeId, limit = 8, refreshKey }) {
                 type="button"
                 onClick={() => setFilter(option.key)}
                 className={classNames(
-                  'rounded-full border px-2.5 py-1 text-[11px] font-semibold transition',
+                  'rounded-full border px-2.5 py-1 text-xs font-semibold transition',
                   filter === option.key
                     ? 'border-brand-500 bg-brand-50 text-brand-700'
-                    : 'border-ink-200 bg-white text-ink-500 hover:border-ink-300',
+                    : 'border-ink-200 bg-surface text-ink-500 hover:border-ink-300',
                 )}
               >
                 {option.label}
@@ -371,7 +371,7 @@ export default function JobMatchRanking({ resumeId, limit = 8, refreshKey }) {
           )}
 
           {visible.length > limit && (
-            <p className="mt-3 text-center text-[11px] text-ink-400">
+            <p className="mt-3 text-center text-xs text-ink-400">
               Showing top {limit} of {visible.length}. Narrow the filter to see more.
             </p>
           )}

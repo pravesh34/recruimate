@@ -88,7 +88,7 @@ export default function ChatbotWidget({ openByDefault = false }) {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-[28px] right-[28px] z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg hover:bg-brand-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+          className="fixed bottom-[28px] right-[28px] z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg hover:bg-brand-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
           aria-label="Open RecruiMate helper"
           title="RecruiMate helper"
         >
@@ -100,8 +100,8 @@ export default function ChatbotWidget({ openByDefault = false }) {
       {/* Popup panel */}
       {open && (
         <div className="fixed inset-0 z-[55]" role="dialog" aria-label="RecruiMate helper">
-          <div className="absolute inset-0 bg-ink-900/20" onClick={() => setOpen(false)} />
-          <div className="absolute bottom-4 right-4 flex h-[min(600px,calc(100dvh-2rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-lift">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
+          <div className="absolute bottom-4 right-4 flex h-[min(600px,calc(100dvh-2rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-ink-200 bg-surface shadow-lift">
             {/* Header */}
             <div className="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-3">
               <div className="flex items-center gap-2.5 flex-1">
@@ -110,7 +110,7 @@ export default function ChatbotWidget({ openByDefault = false }) {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-ink-900 truncate">RecruiMate helper</p>
-                  <p className="text-[10px] text-ink-500 truncate">
+                  <p className="text-xs text-ink-500 truncate">
                     {provider ? (provider === 'heuristic' ? 'Offline answers — add an API key in Settings' : `AI answers via ${provider}`) : 'Career prep assistant'}
                   </p>
                 </div>
@@ -123,7 +123,7 @@ export default function ChatbotWidget({ openByDefault = false }) {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <label className="flex items-center gap-2 border-b border-ink-100 bg-ink-50 px-4 py-1.5 text-[11px] text-ink-600">
+            <label className="flex items-center gap-2 border-b border-ink-100 bg-ink-50 px-4 py-1.5 text-xs text-ink-600">
               <input
                 type="checkbox"
                 className="h-3.5 w-3.5 accent-brand-600"
@@ -140,16 +140,16 @@ export default function ChatbotWidget({ openByDefault = false }) {
                   <p className="mb-1 flex items-center gap-2 text-xs font-semibold text-ink-800">
                     <Sparkles className="h-3.5 w-3.5 text-brand-600" /> {selfInfo.name}
                   </p>
-                  <p className="mb-2 text-[11px] leading-relaxed text-ink-600">{selfInfo.summary}</p>
+                  <p className="mb-2 text-xs leading-relaxed text-ink-600">{selfInfo.summary}</p>
                   <ul className="grid gap-1">
                     {(selfInfo.capabilities || []).map((cap, i) => (
-                      <li key={i} className="flex items-center gap-1.5 text-[11px] text-ink-600">
+                      <li key={i} className="flex items-center gap-1.5 text-xs text-ink-600">
                         <Zap className="h-3 w-3 shrink-0 text-brand-500" />
                         <span className="truncate">{cap}</span>
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-2 flex items-center gap-1.5 text-[10.5px] text-ink-500">
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-500">
                     <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-500" /> {selfInfo.disclaimer}
                   </p>
                 </div>
@@ -165,7 +165,7 @@ export default function ChatbotWidget({ openByDefault = false }) {
                     <span
                       className={classNames(
                         'flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
-                        isAssistant ? (isError ? 'bg-red-50 text-red-600' : 'bg-brand-100 text-brand-700') : 'bg-ink-800 text-white',
+                        isAssistant ? (isError ? 'bg-red-50 text-red-600' : 'bg-brand-100 text-brand-700') : 'bg-white text-black',
                       )}
                     >
                       {isAssistant ? <Bot className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
@@ -173,23 +173,23 @@ export default function ChatbotWidget({ openByDefault = false }) {
                     <div className={classNames('max-w-[85%]', !isAssistant && 'text-right')}>
                       <div
                         className={classNames(
-                          'inline-block rounded-2xl px-3 py-2 text-left text-[12.5px] leading-relaxed',
+                          'inline-block rounded-2xl px-3 py-2 text-left text-xs leading-relaxed',
                           isAssistant
                             ? isError
                               ? 'rounded-tl-md border border-red-100 bg-red-50 text-red-700'
                               : 'rounded-tl-md bg-ink-50 text-ink-800'
-                            : 'rounded-tr-md bg-ink-800 text-white',
+                            : 'rounded-tr-md bg-white text-black',
                         )}
                       >
                         {isAssistant ? <Markdown text={msg.content} /> : <span className="whitespace-pre-line">{msg.content}</span>}
                       </div>
-                      <p className="mt-1 text-[10px] text-ink-400">{fmtDateTime(msg.created_at)}</p>
+                      <p className="mt-1 text-xs text-ink-400">{fmtDateTime(msg.created_at)}</p>
                     </div>
                   </div>
                 )
               })}
               {busy && (
-                <div className="flex items-center gap-2 text-[11px] text-ink-500">
+                <div className="flex items-center gap-2 text-xs text-ink-500">
                   <div className="h-3 w-3 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" />
                   Typing…
                 </div>
@@ -204,7 +204,7 @@ export default function ChatbotWidget({ openByDefault = false }) {
                         type="button"
                         onClick={() => send(s)}
                         disabled={busy}
-                        className="rounded-full border border-ink-200 bg-white px-2.5 py-1 text-[11px] font-medium text-ink-700 hover:bg-brand-50 hover:text-brand-700"
+                        className="rounded-full border border-ink-200 bg-surface px-2.5 py-1 text-xs font-medium text-ink-700 hover:bg-brand-50 hover:text-brand-700"
                       >
                         {s}
                       </button>
@@ -215,7 +215,7 @@ export default function ChatbotWidget({ openByDefault = false }) {
             </div>
 
             {/* Composer */}
-            <div className="border-t border-ink-100 p-3 bg-white">
+            <div className="border-t border-ink-100 p-3 bg-surface">
               <div className="relative">
                 <input
                   ref={inputRef}
@@ -243,7 +243,7 @@ export default function ChatbotWidget({ openByDefault = false }) {
                   <Sparkles className="h-3 w-3" />
                 </button>
               </div>
-              <p className="mt-1 text-[9.5px] text-ink-400">{helperStatus === 'offline' ? 'Offline helper · common questions still work' : 'Enter to send · ' + (busy ? 'working…' : 'ready')}</p>
+              <p className="mt-1 text-xs text-ink-400">{helperStatus === 'offline' ? 'Offline helper · common questions still work' : 'Enter to send · ' + (busy ? 'working…' : 'ready')}</p>
             </div>
           </div>
         </div>

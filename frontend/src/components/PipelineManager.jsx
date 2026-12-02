@@ -10,7 +10,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import api, { apiError } from '../services/api'
-import { ErrorBanner } from './ui'
+import { ErrorBanner, useConfirm } from './ui'
 
 const STATUS_ORDER = ['new', 'shortlisted', 'applied', 'interview', 'offer', 'rejected', 'closed']
 const STATUS_LABELS = {
@@ -35,7 +35,7 @@ function EntryCard({ entry, onPatch, onDelete, busyId }) {
   const due = entry.next_action_at && new Date(entry.next_action_at) <= new Date()
 
   return (
-    <li className={`rounded-2xl border bg-white p-3.5 shadow-soft ${busy ? 'opacity-60' : ''} ${due ? 'border-amber-300' : 'border-ink-100'}`}>
+    <li className={`rounded-2xl border bg-surface p-3.5 shadow-soft ${busy ? 'opacity-60' : ''} ${due ? 'border-amber-300' : 'border-ink-100'}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-ink-900">{entry.title || 'Untitled role'}</p>
@@ -50,7 +50,7 @@ function EntryCard({ entry, onPatch, onDelete, busyId }) {
               href={entry.url}
               target="_blank"
               rel="noreferrer noopener"
-              className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand-600 hover:text-brand-700"
+              className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-600 hover:text-brand-700"
               title="Open posting"
             >
               Apply <ArrowUpRight className="h-3 w-3" />
@@ -71,7 +71,7 @@ function EntryCard({ entry, onPatch, onDelete, busyId }) {
         <select
           value={entry.status}
           onChange={(e) => patch({ status: e.target.value })}
-          className="rounded-lg border border-ink-200 bg-white px-2 py-1 text-xs font-semibold text-ink-700 focus:border-brand-500 focus:outline-none"
+          className="rounded-lg border border-ink-200 bg-surface px-2 py-1 text-xs font-semibold text-ink-700 focus:border-brand-500 focus:outline-none"
         >
           {STATUS_ORDER.map((s) => (
             <option key={s} value={s}>
@@ -80,7 +80,7 @@ function EntryCard({ entry, onPatch, onDelete, busyId }) {
           ))}
         </select>
 
-        <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-500">
+        <label className="inline-flex items-center gap-1 text-xs font-semibold text-ink-500">
           <CalendarClock className={`h-3.5 w-3.5 ${due ? 'text-amber-500' : ''}`} />
           <input
             type="date"
@@ -93,7 +93,7 @@ function EntryCard({ entry, onPatch, onDelete, busyId }) {
         <button
           type="button"
           onClick={() => setOpenNotes((v) => !v)}
-          className="text-[11px] font-semibold text-brand-600 hover:text-brand-700"
+          className="text-xs font-semibold text-brand-600 hover:text-brand-700"
         >
           {openNotes ? 'Hide notes' : entry.notes ? 'Notes ✓' : '+ Notes'}
         </button>
@@ -111,7 +111,7 @@ function EntryCard({ entry, onPatch, onDelete, busyId }) {
       )}
 
       {due && (
-        <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-700">
+        <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700">
           Follow-up due: {new Date(entry.next_action_at).toLocaleDateString()}
         </p>
       )}
@@ -120,6 +120,7 @@ function EntryCard({ entry, onPatch, onDelete, busyId }) {
 }
 
 export default function Pipeline() {
+  const confirm = useConfirm()
   const [state, setState] = useState({ entries: [], summary: {}, due: [] })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -183,7 +184,7 @@ export default function Pipeline() {
   }
 
   async function remove(id) {
-    if (!window.confirm('Remove this job from your pipeline?')) return
+    if (!(await confirm({ title: 'Remove this job from your pipeline?', message: 'Its stage, notes and follow up date will be deleted. The job stays in your target pool.', confirmLabel: 'Remove job', danger: true }))) return
     setBusyId(id)
     try {
       await api.deletePipelineEntry(id)
@@ -233,7 +234,7 @@ export default function Pipeline() {
       <div className="card">
         <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
           <div>
-            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink-900">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-900">
               <ListChecks className="h-4 w-4 text-ink-500" /> Application tracker
             </h2>
             <p className="mt-0.5 text-xs text-ink-500">Track stages, next steps, notes and follow-ups in one place.</p>
@@ -259,7 +260,7 @@ export default function Pipeline() {
               key={s}
               className={`px-3 py-2.5 ${i ? 'border-l border-ink-200' : ''} ${i === 4 ? 'max-sm:border-l-0' : ''} ${i >= 4 ? 'max-sm:border-t' : ''}`}
             >
-              <p className="text-[11px] text-ink-500">{STATUS_LABELS[s]}</p>
+              <p className="text-xs text-ink-500">{STATUS_LABELS[s]}</p>
               <p className="text-base font-semibold tabular-nums text-ink-900">{state.summary?.[s] || 0}</p>
             </div>
           ))}
@@ -333,7 +334,7 @@ export default function Pipeline() {
             <section key={status}>
               <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-ink-800">
                 {STATUS_LABELS[status]}
-                <span className="rounded-full bg-ink-50 px-2 py-0.5 text-[11px] font-semibold text-ink-500">
+                <span className="rounded-full bg-ink-50 px-2 py-0.5 text-xs font-semibold text-ink-500">
                   {grouped[status].length}
                 </span>
               </h3>
