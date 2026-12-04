@@ -1,5 +1,7 @@
 # Core API
 fastapi>=0.115,<1.0
+# shortcut: 1.46.0 (2026-12-04) breaks FastAPI's telemetry (500 on every request); lift once FastAPI supports it.
+opentelemetry-api<1.46
 uvicorn>=0.30
 pydantic>=2.7
 pydantic-settings>=2.3
