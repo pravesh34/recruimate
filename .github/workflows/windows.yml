@@ -1,0 +1,38 @@
+name: windows
+
+# Runs windows.sh on a real Windows machine (Git Bash) and checks the app comes up.
+on:
+  pull_request:
+    paths: [windows.sh, backend/requirements.txt, frontend/package*.json, .github/workflows/windows.yml]
+  workflow_dispatch:
+
+jobs:
+  windows-sh:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Line endings are LF after a Windows checkout
+        run: "! grep -q $'\\r' windows.sh"
+      - name: Install, run the tests, start the app
+        run: |
+          bash windows.sh --test > app.log 2>&1 &
+          for i in $(seq 1 600); do
+            curl -fs http://127.0.0.1:8000/api/health >/dev/null && curl -fs http://localhost:5173 >/dev/null && break
+            grep -q "✗" app.log && break
+            sleep 1
+          done
+          cat app.log
+          curl -fs http://127.0.0.1:8000/api/health
+          curl -fs http://localhost:5173 | grep -qi "<div id=\"root\"" && echo "frontend OK"
+          curl -fs http://localhost:5173/api/health && echo " proxy OK"
+      - name: Second run reuses the install and frees the busy ports
+        run: |
+          bash windows.sh --install
+          bash windows.sh > app2.log 2>&1 &
+          for i in $(seq 1 120); do curl -fs http://localhost:5173/api/health >/dev/null && break; sleep 1; done
+          cat app2.log
+          grep -q "Port 8000 is in use" app2.log && curl -fs http://localhost:5173/api/health && echo " restart OK"
