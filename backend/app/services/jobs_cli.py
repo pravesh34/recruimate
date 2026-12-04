@@ -185,6 +185,10 @@ async def run_cli(
         "LANG": os.environ.get("LANG", "C.UTF-8"),
         "JOBS_CONFIG_DIR": settings.jobs_cli_config_dir,
     }
+    # Windows programs (Python, Node) do not start without these; they are unset elsewhere.
+    for key in ("SYSTEMROOT", "COMSPEC", "PATHEXT", "TEMP", "TMP", "USERPROFILE", "APPDATA", "LOCALAPPDATA"):
+        if key in os.environ:
+            env[key] = os.environ[key]
     if settings.jobs_cli_country:
         env["JOBS_COUNTRY"] = settings.jobs_cli_country
     # Anything else the user configured for the CLI (JOBS_PROFILE, ...) passes

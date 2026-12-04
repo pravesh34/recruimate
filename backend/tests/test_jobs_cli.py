@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import sys
 import uuid
 from pathlib import Path
 
@@ -89,6 +90,10 @@ def stub_cli(tmp_path_factory):
         "sys.stdout.write(json.dumps(payload))\n"
     )
     script.chmod(script.stat().st_mode | stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH)
+    if sys.platform == "win32":  # Windows cannot run a #! script: wrap it in a .cmd
+        wrapper = directory / "jobs-cli.cmd"
+        wrapper.write_text(f'@"{sys.executable}" "{script}" %*\r\n')
+        script = wrapper
     settings.jobs_cli_enabled = True
     settings.jobs_cli_bin = str(script)
     settings.jobs_cli_cache_ttl = 0
