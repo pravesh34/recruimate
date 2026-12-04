@@ -69,7 +69,7 @@ wait_for "$URL" "Frontend"
 curl -fs -X POST "http://127.0.0.1:${BACKEND_PORT}/api/voice/warmup" >/dev/null 2>&1 || true
 
 say "RecruiMate is running at ${URL}"
-open -a "Google Chrome" "$URL" 2>/dev/null || open "$URL" 2>/dev/null || true
+open -a "Google Chrome" "$URL" 2>/dev/null || open "$URL" 2>/dev/null || xdg-open "$URL" >/dev/null 2>&1 || true
 say "Press Ctrl+C to stop."
 
 wait
