@@ -93,10 +93,26 @@ repaired with one retry. Settings → Agent routing shows what each agent is usi
 
 ### Voice mock interviews
 
-After each answer the interviewer tells you what worked and what to improve, then asks the next question. It
-speaks with [Kyutai Pocket TTS](https://github.com/kyutai-labs/pocket-tts), running locally on the CPU
-(`pip install pocket-tts`; the model downloads on first use; browser speech synthesis is the fallback). **Answer by voice** asks for microphone permission and transcribes in the browser (Web
-Speech API: Chrome, Edge, Safari); no audio is uploaded.
+The mock interview is voice-first. The interviewer greets you, asks one question at a time, briefly
+acknowledges each answer and asks natural follow-ups; scores and feedback come in the report at the end. After
+the interviewer speaks, the microphone opens and your words appear in the answer box as you talk
+(browser speech recognition: Chrome, Edge, Safari; no audio is uploaded). Press **Enter** to send. Typing is one
+click away.
+
+The interviewer's voice is set by `TTS_ENGINE` in `.env`:
+
+| `TTS_ENGINE` | Voice |
+| --- | --- |
+| `auto` (default) | [Kyutai Pocket TTS](https://github.com/kyutai-labs/pocket-tts) if it is installed, otherwise the computer's own voice |
+| `pocket` | Pocket TTS, running locally on the CPU (Alba by default; Marius and Javert are alternatives) |
+| `browser` | The computer's own voice (macOS, Windows or Linux system voices); nothing extra to install |
+| `off` | The interviewer does not speak; answering by microphone still works |
+
+Pocket TTS pulls in PyTorch (about 1 GB), so it is optional:
+
+```bash
+pip install -r backend/requirements-voice.txt   # only on machines that should use Pocket TTS
+```
 
 ### LinkedIn / Indeed job search
 

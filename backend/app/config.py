@@ -56,6 +56,14 @@ class Settings(BaseSettings):
     twilio_auth_token: str = ""
     twilio_from_number: str = ""
 
+    # --- Interviewer voice (text-to-speech) ------------------------------------
+    # auto    Pocket TTS if it is installed (pip install -r requirements-voice.txt), otherwise
+    #         the computer's own voice through the browser
+    # pocket  always try Pocket TTS (falls back to the computer's voice if it is missing)
+    # browser always use the computer's own voice (no model download, no PyTorch)
+    # off     the interviewer does not speak; answering by microphone still works
+    tts_engine: str = "auto"
+
     # Default provider ("heuristic" works fully offline; configure a real one in Settings)
     default_provider: str = "heuristic"
     # Multi-agent routing: give each agent its own provider so no single model

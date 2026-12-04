@@ -7,6 +7,7 @@ sqlalchemy>=2.0
 httpx>=0.27
 python-multipart>=0.0.9
 pypdf>=4.2
+python-docx>=1.1        # .docx resume uploads
 
 # AI orchestration (optional at runtime: the app falls back to an async DAG)
 langgraph>=0.2
@@ -19,13 +20,12 @@ numpy>=1.26
 # hashed embedding fallback. Install with: pip install sentence-transformers
 # sentence-transformers>=3.0
 
-# Optional, large (pulls in torch): natural interviewer voice. Without it the
-# browser's own speech synthesis is used. Install with: pip install pocket-tts
-# pocket-tts>=4.0
+# Optional, large (pulls in torch): the natural Pocket TTS interviewer voice.
+# Install it with: pip install -r requirements-voice.txt
+# Without it the interviewer uses the computer's own voice; see TTS_ENGINE in .env.example.
 
 # Auth
 bcrypt>=4.0
-bcrypt
 pyjwt>=2.8
 
 # Testing

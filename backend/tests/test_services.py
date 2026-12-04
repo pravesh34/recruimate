@@ -193,3 +193,20 @@ def test_llm_coaching_reply_falls_back_to_neutral_acknowledgement():
     assert _interviewer_reply("Thanks, that gives me a clear picture.", "Okay.") == "Thanks, that gives me a clear picture."
     assert _interviewer_reply("Good start, but you should mention indexes next time.", "Okay.") == "Okay."
     assert _interviewer_reply("Can you say more?", "Okay.") == "Okay."
+
+
+def test_tts_engine_setting(monkeypatch):
+    """TTS_ENGINE picks Pocket TTS, the computer's own voice, or no voice."""
+    from app.api import voice
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "tts_engine", "off")
+    assert voice.engine() == "off"
+    monkeypatch.setattr(settings, "tts_engine", "browser")
+    assert voice.engine() == "browser"
+    for choice in ("auto", "pocket"):
+        monkeypatch.setattr(settings, "tts_engine", choice)
+        monkeypatch.setattr(voice, "_available", lambda: False)
+        assert voice.engine() == "browser"  # no Pocket TTS installed: use the computer's voice
+        monkeypatch.setattr(voice, "_available", lambda: True)
+        assert voice.engine() == "pocket"

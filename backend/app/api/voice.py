@@ -1,9 +1,10 @@
-"""Voice for the mock interview: Kyutai Pocket TTS, running locally on the CPU.
+"""Voice for the mock interview.
 
-Speech recognition for the candidate's answers runs in the browser (Web Speech
-API), so no audio is uploaded here. If ``pocket-tts`` is not installed these
-endpoints report ``available: false`` and the frontend falls back to the
-browser's own speech synthesis.
+The interviewer speaks with one of three engines, chosen by TTS_ENGINE (see config.py):
+Kyutai Pocket TTS running locally on the CPU, the computer's own voice through the
+browser's speech synthesis, or no voice at all. ``GET /api/voice/voices`` tells the
+frontend which one is active. Speech recognition for the candidate's answers always runs
+in the browser (Web Speech API), so no audio is uploaded here.
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from ..config import settings
 from .deps import get_current_user
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
@@ -46,6 +48,17 @@ _lock = threading.Lock()
 
 def _available() -> bool:
     return find_spec("pocket_tts") is not None
+
+
+def engine() -> str:
+    """The active voice engine: "pocket", "browser" or "off"."""
+    choice = (settings.tts_engine or "auto").strip().lower()
+    if choice in {"off", "none", "disabled", "false", "0"}:
+        return "off"
+    if choice == "browser":
+        return "browser"
+    # "auto" and "pocket": use Pocket TTS when it is installed, otherwise the computer's voice.
+    return "pocket" if _available() else "browser"
 
 
 @lru_cache(maxsize=1)
@@ -76,8 +89,10 @@ def _synthesize(text: str, voice: str) -> bytes:
 
 @router.get("/voices")
 def list_voices(user=Depends(get_current_user)):
-    ok = _available()
+    active = engine()
+    ok = active == "pocket"
     return {
+        "engine": active,
         "available": ok,
         "default": DEFAULT_VOICE if ok else "",
         "voices": [{"name": v, "label": VOICE_LABELS[v], "locale": "en"} for v in VOICES] if ok else [],
@@ -95,11 +110,11 @@ def _warm(voice: str) -> None:
 @router.post("/warmup")
 def warmup(voice: str = DEFAULT_VOICE, user=Depends(get_current_user)):
     """Load the model and the voice in the background so the interviewer's first line is quick."""
-    if not _available():
-        return {"available": False}
+    if engine() != "pocket":
+        return {"available": False, "engine": engine()}
     name = voice if voice in VOICES else DEFAULT_VOICE
     threading.Thread(target=_warm, args=(name,), daemon=True).start()
-    return {"available": True, "voice": name}
+    return {"available": True, "engine": "pocket", "voice": name}
 
 
 class TTSRequest(BaseModel):
@@ -109,8 +124,11 @@ class TTSRequest(BaseModel):
 
 @router.post("/tts")
 def tts(payload: TTSRequest, user=Depends(get_current_user)):
-    if not _available():
-        raise HTTPException(501, "Text-to-speech is not installed on this server.")
+    active = engine()
+    if active == "off":
+        raise HTTPException(403, "The interviewer voice is turned off (TTS_ENGINE=off).")
+    if active != "pocket":
+        raise HTTPException(501, "Pocket TTS is not in use here; the browser's own voice is used instead.")
     text = re.sub(r"\*\*|[`#>_]", "", payload.text).strip()
     if not text:
         raise HTTPException(400, "Nothing to speak.")

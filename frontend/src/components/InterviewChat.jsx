@@ -34,6 +34,9 @@ export default function InterviewChat({ session, onAnswer, busy, evaluation }) {
     VOICE_SUPPORTED && localStorage.getItem('rm.answer.mode') !== 'type' ? 'voice' : 'type',
   )
   const [voices, setVoices] = useState([])
+  // Voice engine from the backend (TTS_ENGINE): "pocket", "browser" (the computer's own voice) or "off".
+  const [engine, setEngine] = useState(null)
+  const engineReadyRef = useRef(Promise.resolve('browser'))
   const [voice, setVoice] = useState(() => localStorage.getItem('rm.voice.name') || DEFAULT_VOICE)
   const [speaking, setSpeaking] = useState(false)
   const [listening, setListening] = useState(false)
@@ -56,11 +59,17 @@ export default function InterviewChat({ session, onAnswer, busy, evaluation }) {
   }
 
   useEffect(() => {
-    api.voiceList().then((res) => {
+    engineReadyRef.current = api.voiceList().then((res) => {
+      const active = res.engine || (res.available ? 'pocket' : 'browser')
+      setEngine(active)
       setVoices(res.voices || [])
       setVoice((v) => (res.voices?.some((x) => x.name === v) ? v : res.default || DEFAULT_VOICE))
-    }).catch(() => {})
-    warmUpVoice(localStorage.getItem('rm.voice.name') || DEFAULT_VOICE)
+      if (active === 'pocket') warmUpVoice(localStorage.getItem('rm.voice.name') || DEFAULT_VOICE)
+      return active
+    }).catch(() => {
+      setEngine('browser')
+      return 'browser'
+    })
     return () => {
       stopSpeaking()
       stopListening()
@@ -152,9 +161,11 @@ export default function InterviewChat({ session, onAnswer, busy, evaluation }) {
     let cancelled = false
     ;(async () => {
       stopListening()
-      if (live.current.voiceOn) {
+      const activeEngine = await engineReadyRef.current
+      if (cancelled) return
+      if (live.current.voiceOn && activeEngine !== 'off') {
         setSpeaking(true)
-        await speak(lastTurn, live.current.voice)
+        await speak(lastTurn, live.current.voice, activeEngine)
         if (cancelled) return
         setSpeaking(false)
       }
@@ -195,7 +206,7 @@ export default function InterviewChat({ session, onAnswer, busy, evaluation }) {
   function chooseVoice(name) {
     setVoice(name)
     localStorage.setItem('rm.voice.name', name)
-    warmUpVoice(name)
+    if (engine === 'pocket') warmUpVoice(name)
   }
 
   useEffect(() => {
@@ -251,17 +262,19 @@ export default function InterviewChat({ session, onAnswer, busy, evaluation }) {
             <h3 className="text-sm font-semibold text-ink-900">{session?.role || 'Target role'}</h3>
           </div>
           <div className="flex items-center gap-2 text-xs text-ink-500">
-            <button
-              type="button"
-              onClick={toggleVoice}
-              className={classNames('chip gap-1', voiceOn && 'bg-brand-100 text-brand-700')}
-              title={voiceOn ? 'Interviewer speaks out loud (click to mute)' : 'Interviewer is muted (click to unmute)'}
-              aria-pressed={voiceOn}
-            >
-              {voiceOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              Voice
-            </button>
-            {voiceOn && voices.length > 0 && (
+            {engine !== 'off' && (
+              <button
+                type="button"
+                onClick={toggleVoice}
+                className={classNames('chip gap-1', voiceOn && 'bg-brand-100 text-brand-700')}
+                title={voiceOn ? 'Interviewer speaks out loud (click to mute)' : 'Interviewer is muted (click to unmute)'}
+                aria-pressed={voiceOn}
+              >
+                {voiceOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                Voice
+              </button>
+            )}
+            {voiceOn && engine === 'pocket' && voices.length > 0 && (
               <select
                 className="rounded-md border border-ink-200 bg-surface px-1.5 py-0.5 text-xs"
                 value={voice}
