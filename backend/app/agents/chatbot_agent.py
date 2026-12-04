@@ -20,10 +20,21 @@ class ChatbotAgent(BaseAgent):
 
     SYSTEM_PROMPT = CHATBOT_SYSTEM
 
-    async def reply(self, message: str, history: list[dict] | None = None) -> tuple[ChatbotReply, str]:
+    async def reply(
+        self, message: str, history: list[dict] | None = None, *, context: str = ""
+    ) -> tuple[ChatbotReply, str]:
         """Return (reply, provider). Falls back to a canned local answer offline."""
         history = history or []
-        messages = [{"role": "system", "content": self.SYSTEM_PROMPT}]
+        import datetime as _dt
+
+        system = self.SYSTEM_PROMPT + f"\nToday's date is {_dt.date.today().strftime('%d %B %Y')}."
+        if context:
+            system += (
+                "\n\nThe user turned on 'Use my data'. Their own RecruiMate data (read-only summary):\n"
+                + context
+                + "\nUse it to give specific, personal answers. Do not invent anything beyond it."
+            )
+        messages = [{"role": "system", "content": system}]
         for turn in history[-8:]:
             role = turn.get("role")
             content = turn.get("content", "")
@@ -39,7 +50,7 @@ class ChatbotAgent(BaseAgent):
         request = GatewayRequest(
             messages=messages,
             temperature=0.4,
-            max_tokens=900,
+            max_tokens=1200,
             json_mode=True,
             agent=self.name,
         )
@@ -54,8 +65,11 @@ class ChatbotAgent(BaseAgent):
             data = extract_json(response.content)
             reply = ChatbotReply.model_validate(data)
         except Exception:
-            # Model returned something we cannot parse — fall back locally.
-            return self._local_fallback(message), response.provider
+            # The model answered in prose instead of JSON: use the prose.
+            text = (response.content or "").strip()
+            if not text:
+                return self._local_fallback(message), response.provider
+            reply = ChatbotReply(content=text[:4000])
 
         if not reply.content or not reply.content.strip():
             return self._local_fallback(message), response.provider

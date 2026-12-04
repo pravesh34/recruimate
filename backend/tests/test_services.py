@@ -128,3 +128,85 @@ def test_llm_scores_are_validated():
     evaluation = AnswerEvaluation(technical_accuracy=80, overall=99)
     assert evaluation.overall == 99  # raw model value; agents recompute before persistence
     assert 0 <= evaluation.technical_accuracy <= 100
+
+
+def test_hr_answer_scored_on_rubric_concepts_not_literal_words():
+    """HR expected points describe a structure, not keywords; a good answer must still score well."""
+    from app.schemas import InterviewQuestion
+    from app.services.interview_service import evaluate_answer
+
+    question = InterviewQuestion(
+        question="Tell me about yourself and why you are interested in this role.",
+        type="hr",
+        expected_points=[
+            "A concise present → past → future structure",
+            "Specific motivation for the role",
+            "One proof point of relevant ability",
+        ],
+    )
+    good = evaluate_answer(
+        question,
+        "I am a final-year CSE student. I interned as a backend developer and built a FastAPI app used by "
+        "300+ students. I want this role because I enjoy building reliable APIs and want to learn system design.",
+    )
+    weak = evaluate_answer(question, "I like computers and coding. It is nice.")
+    assert good.relevance >= 60
+    assert good.overall > weak.overall + 30
+
+
+def test_project_bullets_under_a_title_stay_in_one_project():
+    from app.services.resume_parser import heuristic_resume_profile
+
+    profile = heuristic_resume_profile(
+        "Asha Rao\nasha@example.com\n\nProjects\nCampusConnect - events app\n- React + FastAPI app with JWT auth\n"
+        "- Deployed with Docker\n\nText Classifier\n- TF-IDF + Logistic Regression\n\nSkills\nPython, React\n"
+    )
+    assert [p.name for p in profile.projects] == ["CampusConnect - events app", "Text Classifier"]
+
+
+def test_skill_evidence_ignores_contact_line_and_skill_lists():
+    from app.services.scoring_service import _sentence_evidence
+
+    text = "Asha Rao\nasha@example.com | github.com/asha\nSkills\nPython, Git, Docker, React, SQL\n- Wrote pytest suites for the API."
+    assert _sentence_evidence(text, "Git") == ""
+    assert _sentence_evidence(text, "pytest") == "Wrote pytest suites for the API."
+
+
+def test_mock_interviewer_acknowledges_without_coaching():
+    """Between questions the interviewer only acknowledges; tips stay in the report."""
+    from app.services.interview_service import evaluate_answer, question_transition
+    from app.schemas import InterviewQuestion
+
+    question = InterviewQuestion(id="q1", type="technical", question="How does an index speed up a query?",
+                                 expected_points=["B-tree lookup", "avoids full scan"])
+    evaluation = evaluate_answer(question, "It makes lookups faster.")
+    reply = evaluation.reply.lower()
+    assert reply and len(reply) < 80 and "?" not in reply
+    assert not any(word in reply for word in ("should", "missing", "improve", "score", "expand"))
+    assert evaluation.suggestions  # advice is still recorded for the final report
+    assert question_transition("Any question", 0) == ""
+
+
+def test_llm_coaching_reply_falls_back_to_neutral_acknowledgement():
+    from app.agents.interview_agent import _interviewer_reply
+
+    assert _interviewer_reply("Thanks, that gives me a clear picture.", "Okay.") == "Thanks, that gives me a clear picture."
+    assert _interviewer_reply("Good start, but you should mention indexes next time.", "Okay.") == "Okay."
+    assert _interviewer_reply("Can you say more?", "Okay.") == "Okay."
+
+
+def test_tts_engine_setting(monkeypatch):
+    """TTS_ENGINE picks Pocket TTS, the computer's own voice, or no voice."""
+    from app.api import voice
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "tts_engine", "off")
+    assert voice.engine() == "off"
+    monkeypatch.setattr(settings, "tts_engine", "browser")
+    assert voice.engine() == "browser"
+    for choice in ("auto", "pocket"):
+        monkeypatch.setattr(settings, "tts_engine", choice)
+        monkeypatch.setattr(voice, "_available", lambda: False)
+        assert voice.engine() == "browser"  # no Pocket TTS installed: use the computer's voice
+        monkeypatch.setattr(voice, "_available", lambda: True)
+        assert voice.engine() == "pocket"

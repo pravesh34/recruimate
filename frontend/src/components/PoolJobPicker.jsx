@@ -103,13 +103,13 @@ export default function PoolJobPicker({
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="min-w-[260px] flex-1">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+          <span className="mb-1 block text-xs font-medium text-ink-500">
             Job from your pool ({jobs.length})
           </span>
           <select
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="w-full rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+            className="w-full rounded-xl border border-ink-200 bg-surface px-3 py-2 text-sm font-medium text-ink-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
           >
             {jobs.map((job) => (
               <option key={job.id} value={job.id}>

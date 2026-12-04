@@ -3,9 +3,10 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import Layout from './components/Layout'
 import ChatbotWidget from './components/ChatbotWidget'
 import { AuthProvider, useAuth } from './services/auth'
-import { LoadingBlock } from './components/ui'
+import { ConfirmProvider, LoadingBlock } from './components/ui'
 
-const Login = lazy(() => import('./pages/Login'))
+const Auth = lazy(() => import('./pages/Auth'))
+const Landing = lazy(() => import('./pages/Landing'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const ResumeAnalysis = lazy(() => import('./pages/ResumeAnalysis'))
 const JobSearch = lazy(() => import('./pages/JobSearch'))
@@ -30,6 +31,13 @@ function ScrollToTop() {
   return null
 }
 
+// The assistant belongs to the workspace, not the public pages.
+function AppChatbot() {
+  const { pathname } = useLocation()
+  if (['/welcome', '/login', '/signup'].includes(pathname)) return null
+  return <ChatbotWidget openByDefault={false} />
+}
+
 function RequireAuth({ children }) {
   const { user, loading, authEnabled, authCheckFailed } = useAuth()
   if (loading) return <LoadingBlock label="Checking your session…" />
@@ -43,11 +51,14 @@ function RequireAuth({ children }) {
 export default function App() {
   return (
     <AuthProvider>
+      <ConfirmProvider>
       <BrowserRouter>
         <ScrollToTop />
-        <Suspense fallback={<LoadingBlock label="Loading page…" />}>
+        <Suspense fallback={<LoadingBlock label="Loading page" />}>
         <Routes>
-          <Route path="login" element={<Login />} />
+          <Route path="welcome" element={<Landing />} />
+          <Route path="login" element={<Auth mode="login" />} />
+          <Route path="signup" element={<Auth mode="signup" />} />
           <Route
             element={
               <RequireAuth>
@@ -72,8 +83,9 @@ export default function App() {
           </Route>
         </Routes>
         </Suspense>
-        <ChatbotWidget openByDefault={false} />
+        <AppChatbot />
       </BrowserRouter>
+      </ConfirmProvider>
     </AuthProvider>
   )
 }

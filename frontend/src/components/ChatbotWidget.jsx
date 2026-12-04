@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { Bot, MessageSquare, Send, X, Zap, Sparkles, ShieldCheck } from 'lucide-react'
 import { classNames, fmtDateTime } from '../services/utils'
 import api from '../services/api'
+import Markdown from './Markdown'
 
 const SUGGESTIONS = [
   'What can RecruiMate do for me?',
@@ -9,7 +10,8 @@ const SUGGESTIONS = [
   'How does compatibility scoring work?',
   'Can I use it offline?',
   'How do I get started?',
-  'Can you contact employers for me?',
+  'What should I learn next for my latest match?',
+  'How can I improve my resume?',
 ]
 
 export default function ChatbotWidget({ openByDefault = false }) {
@@ -20,6 +22,8 @@ export default function ChatbotWidget({ openByDefault = false }) {
   const [busy, setBusy] = useState(false)
   const [selfInfo, setSelfInfo] = useState(null)
   const [helperStatus, setHelperStatus] = useState('checking')
+  const [useMyData, setUseMyData] = useState(() => localStorage.getItem('rm.chat.useMyData') !== 'false')
+  const [provider, setProvider] = useState('')
   const scrollRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -59,7 +63,9 @@ export default function ChatbotWidget({ openByDefault = false }) {
       const res = await api.chatbotReply({
         message: text,
         history: messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+        use_my_data: useMyData,
       })
+      setProvider(res.provider || '')
       addMessage('assistant', res.reply?.content || "I'm not sure how to answer that.", { kind: 'chat' })
     } catch (error) {
       const detail = error?.response?.data?.detail
@@ -70,10 +76,11 @@ export default function ChatbotWidget({ openByDefault = false }) {
   }
 
   const handleKey = (e) => {
-    if (e.key === 'Enter') send()
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      e.preventDefault()
+      send()
+    }
   }
-
-  const toggleIntro = () => setIntroDone(!introDone)
 
   return (
     <>
@@ -81,7 +88,7 @@ export default function ChatbotWidget({ openByDefault = false }) {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-[28px] right-[28px] z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg hover:bg-brand-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+          className="fixed bottom-[28px] right-[28px] z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-onaccent shadow-lg hover:bg-brand-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
           aria-label="Open RecruiMate helper"
           title="RecruiMate helper"
         >
@@ -92,18 +99,20 @@ export default function ChatbotWidget({ openByDefault = false }) {
 
       {/* Popup panel */}
       {open && (
-        <div className="fixed inset-0 z-[55]">
-          <div className="absolute inset-0 bg-ink-900/40 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="absolute right-[16px] bottom-[16px] w-[340px] h-[520px] lg:w-[420px] lg:h-[640px] rounded-3xl border border-ink-200 bg-white shadow-2xl flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-[55]" role="dialog" aria-label="RecruiMate helper">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
+          <div className="absolute bottom-4 right-4 flex h-[min(600px,calc(100dvh-2rem))] w-[min(400px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-ink-200 bg-surface shadow-lift">
             {/* Header */}
-            <div className="flex items-center justify-between gap-3 rounded-t-3xl bg-brand-50/60 px-4 py-3 border-b border-ink-100/50">
+            <div className="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-3">
               <div className="flex items-center gap-2.5 flex-1">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-600 text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-600 text-onaccent">
                   <Bot className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-ink-900 truncate">RecruiMate helper</p>
-                  <p className="text-[10px] text-ink-500 truncate">Career prep assistant</p>
+                  <p className="text-xs text-ink-500 truncate">
+                    {provider ? (provider === 'heuristic' ? 'Offline answers — add an API key in Settings' : `AI answers via ${provider}`) : 'Career prep assistant'}
+                  </p>
                 </div>
               </div>
               <button
@@ -114,108 +123,99 @@ export default function ChatbotWidget({ openByDefault = false }) {
                 <X className="h-4 w-4" />
               </button>
             </div>
+            <label className="flex items-center gap-2 border-b border-ink-100 bg-ink-50 px-4 py-1.5 text-xs text-ink-600">
+              <input
+                type="checkbox"
+                className="h-3.5 w-3.5 accent-brand-600"
+                checked={useMyData}
+                onChange={(e) => { setUseMyData(e.target.checked); localStorage.setItem('rm.chat.useMyData', String(e.target.checked)) }}
+              />
+              Use my data (resume, latest match, roadmap, interview scores) for personal answers
+            </label>
 
-            {/* Intro card */}
-            {!introDone && selfInfo ? (
-              <div className="p-3 border-b border-ink-50 bg-white/50">
-                <div className="flex items-start gap-2 mb-2">
-                  <Sparkles className="h-4 w-4 shrink-0 mt-0.5 text-brand-500" />
-                  <p className="text-xs font-semibold text-ink-700">{selfInfo.name}</p>
+            {/* Conversation: the intro card sits at the top until the first message, so replies are always visible. */}
+            <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
+              {!introDone && selfInfo && messages.length === 0 && (
+                <div className="rounded-xl border border-ink-200 p-3">
+                  <p className="mb-1 flex items-center gap-2 text-xs font-semibold text-ink-800">
+                    <Sparkles className="h-3.5 w-3.5 text-brand-600" /> {selfInfo.name}
+                  </p>
+                  <p className="mb-2 text-xs leading-relaxed text-ink-600">{selfInfo.summary}</p>
+                  <ul className="grid gap-1">
+                    {(selfInfo.capabilities || []).map((cap, i) => (
+                      <li key={i} className="flex items-center gap-1.5 text-xs text-ink-600">
+                        <Zap className="h-3 w-3 shrink-0 text-brand-500" />
+                        <span className="truncate">{cap}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-500">
+                    <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-500" /> {selfInfo.disclaimer}
+                  </p>
                 </div>
-                <p className="text-[11px] leading-relaxed text-ink-500 mb-2">{selfInfo.summary}</p>
-                <div className="grid gap-1">
-                  {(selfInfo.capabilities || []).map((cap, i) => (
-                    <div key={i} className="flex items-center gap-1.5 text-[10.5px] text-ink-600">
-                      <Zap className="h-3 w-3 shrink-0 text-brand-400" />
-                      <span className="truncate">{cap}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-2 flex items-center gap-2 text-[10px] text-ink-400">
-                  <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
-                  <span className="truncate">{selfInfo.disclaimer}</span>
-                </div>
-                <div className="mt-2 flex justify-end">
-                  <button onClick={toggleIntro} className="text-[10px] font-semibold text-brand-600 underline underline-offset-2 hover:text-brand-700">
-                    Got it
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-                {messages.length === 0 && !introDone ? (
-                  <div className="flex flex-col items-center gap-2 text-center pt-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand-600">
-                      <Bot className="h-5 w-5" />
-                    </div>
-                    <p className="text-sm font-semibold text-ink-800">Hey there — ask me anything about RecruiMate.</p>
-                    <p className="text-[11px] text-ink-400">I'll explain features, privacy and scoring.</p>
-                  </div>
-                ) : null}
-                {messages.length === 0 && selfInfo && introDone && (
-                  <p className="rounded-xl bg-brand-50 px-3 py-2 text-[11px] leading-relaxed text-brand-800">{selfInfo.summary} Chat history is sent to the configured AI provider when you use an external model.</p>
-                )}
-                {messages.map((msg) => {
-                  const isAssistant = msg.role === 'assistant'
-                  const isError = msg.meta?.kind === 'error'
-                  return (
-                    <div key={msg.id} className={classNames('flex gap-2.5', !isAssistant && 'flex-row-reverse')}>
-                      <span
+              )}
+              {messages.length === 0 && (introDone || !selfInfo) && (
+                <p className="text-center text-sm font-medium text-ink-700">Ask me anything about RecruiMate.</p>
+              )}
+              {messages.map((msg) => {
+                const isAssistant = msg.role === 'assistant'
+                const isError = msg.meta?.kind === 'error'
+                return (
+                  <div key={msg.id} className={classNames('flex gap-2.5', !isAssistant && 'flex-row-reverse')}>
+                    <span
+                      className={classNames(
+                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
+                        isAssistant ? (isError ? 'bg-red-50 text-red-600' : 'bg-brand-100 text-brand-700') : 'bg-white text-black',
+                      )}
+                    >
+                      {isAssistant ? <Bot className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+                    </span>
+                    <div className={classNames('max-w-[85%]', !isAssistant && 'text-right')}>
+                      <div
                         className={classNames(
-                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
+                          'inline-block rounded-2xl px-3 py-2 text-left text-xs leading-relaxed',
                           isAssistant
                             ? isError
-                              ? 'bg-red-50 text-red-600'
-                              : 'bg-brand-100 text-brand-600'
-                            : 'bg-ink-800 text-white',
+                              ? 'rounded-tl-md border border-red-100 bg-red-50 text-red-700'
+                              : 'rounded-tl-md bg-ink-50 text-ink-800'
+                            : 'rounded-tr-md bg-white text-black',
                         )}
                       >
-                        {isAssistant ? <Bot className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
-                      </span>
-                      <div className={classNames('max-w-[88%]', !isAssistant && 'text-right')}>
-                        <div
-                          className={classNames(
-                            'inline-block rounded-2xl px-3 py-2 text-[12px] leading-relaxed',
-                            isAssistant
-                              ? isError
-                                ? 'rounded-tl-md bg-red-50 text-red-700 border border-red-100'
-                                : 'rounded-tl-md bg-ink-50 text-ink-700'
-                              : 'rounded-tr-md bg-ink-800 text-white',
-                          )}
-                        >
-                          {msg.content}
-                        </div>
-                        <p className="mt-1 text-[9.5px] text-ink-400">{fmtDateTime(msg.created_at)}</p>
+                        {isAssistant ? <Markdown text={msg.content} /> : <span className="whitespace-pre-line">{msg.content}</span>}
                       </div>
+                      <p className="mt-1 text-xs text-ink-400">{fmtDateTime(msg.created_at)}</p>
                     </div>
-                  )
-                })}
-                {busy && (
-                  <div className="flex items-center gap-2 text-[11px] text-ink-400">
-                    <div className="h-3 w-3 rounded-full border-2 border-brand-200 border-t-brand-600 animate-spin" />
-                    Typing…
                   </div>
-                )}
-                <div className="mt-2 space-y-1 px-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-400 mb-1">Try asking:</p>
+                )
+              })}
+              {busy && (
+                <div className="flex items-center gap-2 text-xs text-ink-500">
+                  <div className="h-3 w-3 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" />
+                  Typing…
+                </div>
+              )}
+              {messages.length === 0 && (
+                <div>
+                  <p className="mb-1.5 text-xs font-medium text-ink-500">Try asking:</p>
                   <div className="flex flex-wrap gap-1.5">
                     {SUGGESTIONS.map((s, i) => (
                       <button
                         key={i}
+                        type="button"
                         onClick={() => send(s)}
                         disabled={busy}
-                        className="rounded-full border border-ink-200 bg-white px-2.5 py-1 text-[11px] text-ink-600 font-medium hover:bg-brand-50 hover:text-brand-700"
+                        className="rounded-full border border-ink-200 bg-surface px-2.5 py-1 text-xs font-medium text-ink-700 hover:bg-brand-50 hover:text-brand-700"
                       >
                         {s}
                       </button>
                     ))}
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {/* Composer */}
-            <div className="border-t border-ink-100 p-3 bg-white">
+            <div className="border-t border-ink-100 p-3 bg-surface">
               <div className="relative">
                 <input
                   ref={inputRef}
@@ -227,7 +227,8 @@ export default function ChatbotWidget({ openByDefault = false }) {
                   disabled={busy}
                 />
                 <button
-                  onClick={send}
+                  type="button"
+                  onClick={() => send()}
                   disabled={busy || !input.trim()}
                   className="absolute right-2.5 top-2.5 text-xs font-semibold text-brand-600 hover:text-brand-700 disabled:opacity-50"
                 >
@@ -242,7 +243,7 @@ export default function ChatbotWidget({ openByDefault = false }) {
                   <Sparkles className="h-3 w-3" />
                 </button>
               </div>
-              <p className="mt-1 text-[9.5px] text-ink-400">{helperStatus === 'offline' ? 'Offline helper · common questions still work' : 'Enter to send · ' + (busy ? 'working…' : 'ready')}</p>
+              <p className="mt-1 text-xs text-ink-400">{helperStatus === 'offline' ? 'Offline helper · common questions still work' : 'Enter to send · ' + (busy ? 'working…' : 'ready')}</p>
             </div>
           </div>
         </div>

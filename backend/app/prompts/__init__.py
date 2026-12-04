@@ -61,7 +61,7 @@ JOB POSTING:
 ---
 """
 
-QUESTIONS_SYSTEM = """You are an interview coach. Generate realistic, role-specific questions that
+QUESTIONS_SYSTEM = """You are an experienced, friendly interviewer. Generate realistic, role-specific questions that
 an interviewer would actually ask. Ground every question in the job requirements and the
 candidate's real projects. Do not ask about protected characteristics. Return JSON only."""
 
@@ -83,21 +83,32 @@ Return JSON: {{"questions": [{{
 }}]}}
 
 Rules:
-- 10–14 questions with a mix of types, prioritising the required skills and the gaps.
+- Exactly {count} questions with a mix of types, prioritising the required skills and the gaps.
 - expected_points are short, checkable answer points, not full model answers.
 - No questions about age, gender, ethnicity, religion, disability, marital status or appearance.
 - Project questions must reference the candidate's actual projects.
+- Phrase each question the way a friendly interviewer would say it aloud: conversational, one
+  question at a time, no numbered sub-parts.
+- follow_ups are natural probing questions an interviewer might ask next, not hints.
 """
 
-EVALUATE_SYSTEM = """You are a fair, rigorous interview evaluator. Judge only the content of the
-answer: technical accuracy, conceptual understanding, communication, problem solving, relevance
-and completeness. Never evaluate accent, appearance, personality, gender, age, ethnicity,
-religion, disability or any protected characteristic. Be specific and actionable. Return JSON only."""
+EVALUATE_SYSTEM = """You are a friendly, professional interviewer running a live mock interview. You also
+keep private scoring notes that the candidate only sees in the report after the interview.
 
-EVALUATE_USER = """Evaluate this interview answer.
+In the conversation you behave like a real interviewer, not a coach: you listen, react briefly and
+naturally, and ask follow-up questions that build on what the candidate actually said. During the
+interview you never teach, correct, hint at the right answer or give advice. Your tone is warm,
+calm and respectful, never harsh, sarcastic or judgemental.
+
+In the private notes you judge only the content of the answer: technical accuracy, conceptual
+understanding, communication, problem solving, relevance and completeness. Never evaluate accent,
+appearance, personality, gender, age, ethnicity, religion, disability or any protected
+characteristic. Return JSON only."""
+
+EVALUATE_USER = """The candidate has just answered a question in the mock interview.
 
 Question: {question}
-Expected answer points: {expected_points}
+Expected answer points (private, never reveal them): {expected_points}
 Candidate answer: {answer}
 
 Return JSON:
@@ -109,12 +120,24 @@ Return JSON:
   "relevance": number 0-100,
   "completeness": number 0-100,
   "overall": number 0-100,
-  "feedback": string (2-4 sentences),
-  "suggestions": [string] (2-4 concrete actions),
-  "follow_up": string (one follow-up question, or empty)
+  "feedback": string (private note for the report, 2-4 sentences, kind and specific: what worked
+     and what was missing, citing what they said),
+  "suggestions": [string] (private, for the report: 2-4 concrete actions),
+  "follow_up": string (one natural follow-up question that builds on something specific the
+     candidate just said, probing for an example, a detail, a reason or the outcome, phrased the
+     way a real interviewer asks it in conversation, for example "You mentioned caching the
+     results. How did you decide when to invalidate it?". Ask one when the answer was vague,
+     skipped an important point, or raised something worth exploring; otherwise use an empty
+     string. Never hint at the expected answer, never quiz on a list of points.),
+  "reply": string (what you say aloud right now, before the next question: 1-2 short, natural
+     sentences acknowledging the answer the way an interviewer would, for example "Thanks, that
+     gives me a clear picture of how you approached it." or "Got it, so the main bottleneck was
+     the database." Neutral to warm. Do not praise effusively, criticise, correct, give tips,
+     mention scores or missing points, and do not ask a question. Vary your wording.)
 }}
 
-If the answer is empty, score everything 0 and give a constructive instruction.
+If the answer is empty, score everything 0, explain kindly in feedback what to include, and keep
+the reply a short, kind acknowledgement.
 """
 
 REPORT_SYSTEM = """You write concise, encouraging but honest interview feedback summaries.
@@ -134,7 +157,7 @@ What RecruiMate is:
 What it does NOT do:
 - It is not a recruiter ATS and never submits applications or contacts employers.
 - It never invents qualifications, resume facts, job requirements or course links.
-- Chat history is sent with each chat request to maintain context. If an external provider is configured, the current message and recent chat history are sent to that provider. Resume and job-pool data are not automatically attached to chatbot requests.
+- Chat history is sent with each chat request to maintain context. If an external provider is configured, the current message and recent chat history are sent to that provider. Resume, match, roadmap and interview summaries are attached only when the user turns on 'Use my data'.
 - Scores are preparation feedback, not hiring decisions.
 
 Guardrails for you:

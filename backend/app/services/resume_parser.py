@@ -256,15 +256,31 @@ def _parse_projects(section: str) -> list[ProjectItem]:
     blocks: list[list[str]] = []
     current: list[str] = []
     for line in section.splitlines():
-        if not line.strip():
+        stripped = line.strip()
+        if not stripped:
             if current:
                 blocks.append(current)
                 current = []
             continue
-        if BULLET_RE.match(line) and len(line.strip()) < 90 and current:
+        is_bullet = bool(BULLET_RE.match(line))
+        block_has_title = bool(current) and not BULLET_RE.match(current[0])
+        prev_is_bullet = bool(current) and bool(BULLET_RE.match(current[-1]))
+        if is_bullet and current and not block_has_title and len(stripped) < 90:
+            # "- Project A ... / - Project B ..." style: one bullet per project.
+            blocks.append(current)
+            current = [line]
+        elif (
+            not is_bullet
+            and block_has_title
+            and prev_is_bullet
+            and len(stripped) < 90
+            and not stripped[0].islower()
+        ):
+            # A new unbulleted title after the previous project's bullets.
             blocks.append(current)
             current = [line]
         else:
+            # Bullets under a title line are that project's details.
             current.append(line)
     if current:
         blocks.append(current)

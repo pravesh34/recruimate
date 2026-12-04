@@ -115,7 +115,7 @@ SKILL_ALIASES: dict[str, list[str]] = {
     "Selenium": ["selenium"],
     "Playwright": ["playwright", "cypress"],
     "Figma": ["figma", "wireframing", "prototyping"],
-    "UI/UX": ["ui/ux", "user experience", "user interface", "ux design"],
+    "UI/UX": ["ui/ux", "ux design", "ui design", "user experience design"],
     "Cybersecurity": ["cybersecurity", "cyber security", "penetration testing", "security assessment"],
     "Networking": ["networking", "tcp/ip", "dns"],
     "Blockchain": ["blockchain", "solidity", "web3"],

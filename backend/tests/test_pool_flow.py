@@ -176,3 +176,18 @@ def test_resume_download_falls_back_to_stored_text(client):
     assert response.status_code == 200
     assert "text/plain" in response.headers["content-type"]
     assert "Ravi Kumar" in response.text
+
+
+def test_manual_pool_add_takes_title_company_location_from_header(client):
+    headers = _headers(client)
+    description = (
+        "Junior Backend Engineer (Python)\n"
+        "Razorpay | Bengaluru | Full-time\n\n"
+        "Requirements\n- Python, FastAPI, PostgreSQL and Docker.\n- Unit testing with pytest.\n"
+    )
+    res = client.post("/api/jobs/pool/add", json={"description": description}, headers=headers)
+    assert res.status_code == 200, res.text
+    job = res.json()["job"]
+    assert job["title"] == "Junior Backend Engineer (Python)"
+    assert job["company"] == "Razorpay"
+    assert job["location"] == "Bengaluru"

@@ -209,7 +209,9 @@ async def analyze_compatibility(
         job = await _resolve_job(db, gateway, payload.job_id, payload.job_description, user)
     candidate = CandidateProfile.model_validate(resume.profile or {})
     job_profile = JobProfile.model_validate(job.profile or {})
-    report = CompatibilityAgent().analyze(candidate, job_profile, resume.raw_text or "")
+    report, _ = await CompatibilityAgent(gateway).analyze_reviewed(
+        candidate, job_profile, resume.raw_text or ""
+    )
 
     record = CompatibilityReport(
         user_id=user.id,

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 # ---------------------------------------------------------------- resume / job
@@ -111,6 +111,51 @@ class RoadmapStep(BaseModel):
     priority: Literal["high", "medium", "low"] = "medium"
     resources: list[str] = Field(default_factory=list)
 
+    @field_validator("practice_project", "title", "description", mode="before")
+    @classmethod
+    def _text_field(cls, value):
+        """LLMs sometimes return {"name": ..., "description": ...} for a text field."""
+        if isinstance(value, dict):
+            name = value.get("name") or value.get("title") or ""
+            detail = value.get("description") or value.get("summary") or ""
+            milestones = value.get("milestones") or value.get("steps") or []
+            text = f"{name}: {detail}".strip(": ") if detail else str(name)
+            if isinstance(milestones, list) and milestones:
+                text += " Milestones: " + "; ".join(str(m) for m in milestones[:5])
+            return text.strip()
+        if isinstance(value, list):
+            return "; ".join(str(v) for v in value)
+        return "" if value is None else str(value)
+
+    @field_validator("study_topics", "resources", mode="before")
+    @classmethod
+    def _text_list(cls, value):
+        if isinstance(value, str):
+            return [value]
+        out = []
+        for item in value or []:
+            if isinstance(item, dict):
+                item = item.get("name") or item.get("topic") or item.get("title") or ""
+            if isinstance(item, (str, int, float)) and str(item).strip():
+                out.append(str(item).strip())
+        return out
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def _norm_priority(cls, value):
+        v = str(value or "medium").lower()
+        return v if v in {"high", "medium", "low"} else "medium"
+
+    @field_validator("estimated_hours", mode="before")
+    @classmethod
+    def _hours(cls, value):
+        if isinstance(value, str):
+            import re as _re
+
+            m = _re.search(r"\d+(\.\d+)?", value)
+            return float(m.group()) if m else 2.0
+        return value
+
 
 class GapAnalysisReport(BaseModel):
     summary: str = ""
@@ -136,6 +181,37 @@ class InterviewQuestion(BaseModel):
     difficulty: Literal["easy", "medium", "hard"] = "medium"
     related_skill: str = ""
 
+    @field_validator("expected_points", "follow_ups", mode="before")
+    @classmethod
+    def _flatten_points(cls, value):
+        """LLMs sometimes nest lists or emit objects; keep only readable strings."""
+        if isinstance(value, str):
+            return [value]
+        out: list[str] = []
+        for item in value or []:
+            if isinstance(item, str):
+                out.append(item)
+            elif isinstance(item, list) and item and isinstance(item[0], str):
+                out.append(item[0])
+            elif isinstance(item, dict):
+                text = item.get("point") or item.get("text") or item.get("question")
+                if isinstance(text, str):
+                    out.append(text)
+        return out
+
+    @field_validator("type", mode="before")
+    @classmethod
+    def _norm_type(cls, value):
+        v = str(value or "technical").lower().replace("-", "_").replace(" ", "_")
+        v = {"behavioral": "behavioural", "problem": "problem_solving", "coding": "problem_solving"}.get(v, v)
+        return v if v in {"technical", "project", "hr", "behavioural", "problem_solving"} else "technical"
+
+    @field_validator("difficulty", mode="before")
+    @classmethod
+    def _norm_difficulty(cls, value):
+        v = str(value or "medium").lower()
+        return v if v in {"easy", "medium", "hard"} else "medium"
+
 
 class QuestionBank(BaseModel):
     questions: list[InterviewQuestion] = Field(default_factory=list)
@@ -152,6 +228,7 @@ class AnswerEvaluation(BaseModel):
     feedback: str = ""
     suggestions: list[str] = Field(default_factory=list)
     follow_up: str = ""
+    reply: str = ""  # what the interviewer says back to the candidate
 
 
 class InterviewReport(BaseModel):

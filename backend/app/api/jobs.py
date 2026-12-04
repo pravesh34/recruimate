@@ -463,11 +463,23 @@ async def add_to_pool(
         raise HTTPException(400, "Paste a job description (at least 40 characters) or a public URL.")
 
     clean_text = re.sub(r"\s+", " ", description).strip()
-    title = (payload.title or clean_text.splitlines()[0] if clean_text else "")[:255]
-    company = payload.company.strip()
+    # Take the title from the first real line of the original text. clean_text has
+    # no line breaks left, so its "first line" would be the whole description.
+    lines = [line.strip() for line in description.splitlines() if line.strip()]
+    first_line = lines[0] if lines else ""
+    title = (payload.title or "").strip() or (first_line if len(first_line) <= 120 else clean_text[:80])
+    title = title[:255]
+    # A common header shape is "Company | City | Full-time" on the second line.
+    header_parts = [p.strip() for p in lines[1].split("|")] if len(lines) > 1 and "|" in lines[1] else []
+    company = (payload.company or "").strip()
+    if not company and header_parts and len(header_parts[0]) <= 60:
+        company = header_parts[0]
     if not company:
-        match = re.search(r"(?:at|Company:)\s+([A-Z][\w&.\- ]{1,60})", clean_text)
+        match = re.search(r"(?:\bat|Company:)\s+([A-Z][\w&.\- ]{1,60})", clean_text)
         company = match.group(1).strip() if match else ""
+    location = (payload.location or "").strip()
+    if not location and len(header_parts) > 1 and len(header_parts[1]) <= 60:
+        location = header_parts[1]
     skills = extract_skills(clean_text)
     parsed = {
         "skills": skills[:25],
@@ -487,7 +499,7 @@ async def add_to_pool(
         url=url[:1024],
         title=title,
         company=company[:255],
-        location=(payload.location or "").strip()[:255],
+        location=location[:255],
         raw_text=clean_text[:40000],
         parsed=parsed,
         provider="heuristic",

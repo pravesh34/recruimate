@@ -50,7 +50,7 @@ export default function AgentActivity({ activity = [], providers = {}, engine, e
                   </p>
                   {item.provider && <span className="chip">{item.provider}</span>}
                   {item.duration_ms > 0 && (
-                    <span className="text-[11px] text-ink-400">{Math.round(item.duration_ms)} ms</span>
+                    <span className="text-xs text-ink-400">{Math.round(item.duration_ms)} ms</span>
                   )}
                 </div>
                 {item.detail && <p className="mt-0.5 text-xs text-ink-500">{item.detail}</p>}

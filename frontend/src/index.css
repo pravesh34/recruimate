@@ -2,96 +2,393 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Flat neutral canvas, 1px borders, one blue for actions. Geist only; type, spacing and motion come from fixed scales. */
+
 @layer base {
+  /* Colour themes. Dark is the default; light ("mist blue") is a tinted blue-grey page with
+     lighter cards, navy text and a deeper blue accent, never plain white. Values are RGB
+     channels so Tailwind opacity modifiers (bg-white/10 …) keep working. */
+  :root,
+  [data-theme='dark'] {
+    --c-surface: 24 24 24;
+    --c-paper: 24 24 24;
+    --c-canvas: 0 0 0;
+    --c-white: 255 255 255;
+    --c-black: 0 0 0;
+    --c-ink-50: 31 31 31;
+    --c-ink-100: 39 39 39;
+    --c-ink-200: 46 46 46;
+    --c-ink-300: 61 61 61;
+    --c-ink-400: 107 107 107;
+    --c-ink-500: 143 143 143;
+    --c-ink-600: 168 168 168;
+    --c-ink-700: 205 205 205;
+    --c-ink-800: 227 227 227;
+    --c-ink-900: 245 245 245;
+    --c-brand-50: 11 26 46;
+    --c-brand-100: 16 40 74;
+    --c-brand-200: 23 60 107;
+    --c-brand-300: 90 170 255;
+    --c-brand-400: 60 155 255;
+    --c-brand-500: 43 140 245;
+    --c-brand-600: 26 127 232;
+    --c-brand-700: 125 187 255;
+    --c-brand-800: 180 215 255;
+    --c-brand-900: 217 235 255;
+    --c-brand-950: 238 246 255;
+    --c-emerald-50: 11 34 25;
+    --c-emerald-100: 14 51 36;
+    --c-emerald-200: 20 83 45;
+    --c-emerald-500: 16 185 129;
+    --c-emerald-700: 52 211 153;
+    --c-emerald-800: 110 231 183;
+    --c-amber-50: 42 31 6;
+    --c-amber-100: 61 44 8;
+    --c-amber-200: 92 66 12;
+    --c-amber-600: 251 191 36;
+    --c-amber-700: 252 211 77;
+    --c-amber-800: 253 230 138;
+    --c-amber-900: 254 243 199;
+    --c-red-50: 42 15 16;
+    --c-red-100: 61 20 22;
+    --c-red-200: 92 29 32;
+    --c-red-300: 252 165 165;
+    --c-red-400: 248 113 113;
+    --c-red-500: 239 68 68;
+    --c-red-600: 248 113 113;
+    --c-red-700: 252 165 165;
+    --c-rose-50: 42 15 22;
+    --c-rose-600: 251 113 133;
+    --c-rose-700: 253 164 175;
+    --c-violet-50: 28 17 48;
+    --c-violet-100: 42 26 71;
+    --c-violet-200: 59 37 99;
+    --c-violet-500: 151 71 255;
+    --c-violet-600: 181 123 255;
+    --c-violet-700: 201 160 255;
+    --c-teal-100: 14 47 44;
+    --c-teal-700: 94 234 212;
+    --c-sky-100: 12 37 51;
+    --c-sky-700: 125 211 252;
+    --c-indigo-100: 26 28 61;
+    --c-indigo-700: 165 180 252;
+    --c-slate-200: 46 46 46;
+    --c-slate-700: 205 205 205;
+    --c-panel: 13 13 13;
+    --c-gold: 245 165 36;
+    --c-gold-soft: 245 196 107;
+    color-scheme: dark;
+  }
+  [data-theme='light'] {
+    --c-surface: 234 239 248;
+    --c-paper: 234 239 248;
+    --c-canvas: 220 227 239;
+    --c-white: 19 32 58;
+    --c-black: 220 227 239;
+    --c-ink-50: 226 232 243;
+    --c-ink-100: 214 222 236;
+    --c-ink-200: 197 207 224;
+    --c-ink-300: 169 181 202;
+    --c-ink-400: 102 116 143;
+    --c-ink-500: 82 96 122;
+    --c-ink-600: 61 74 99;
+    --c-ink-700: 42 54 80;
+    --c-ink-800: 27 38 61;
+    --c-ink-900: 17 27 46;
+    --c-brand-50: 210 224 247;
+    --c-brand-100: 192 212 244;
+    --c-brand-200: 155 187 236;
+    --c-brand-300: 76 139 230;
+    --c-brand-400: 46 119 222;
+    --c-brand-500: 31 105 211;
+    --c-brand-600: 26 94 194;
+    --c-brand-700: 21 78 163;
+    --c-brand-800: 17 63 132;
+    --c-brand-900: 13 49 102;
+    --c-brand-950: 10 37 80;
+    --c-emerald-50: 208 234 222;
+    --c-emerald-100: 188 224 207;
+    --c-emerald-200: 152 207 181;
+    --c-emerald-500: 14 159 110;
+    --c-emerald-700: 11 112 73;
+    --c-emerald-800: 8 87 58;
+    --c-amber-50: 242 227 194;
+    --c-amber-100: 235 214 166;
+    --c-amber-200: 223 194 126;
+    --c-amber-600: 178 116 26;
+    --c-amber-700: 144 92 16;
+    --c-amber-800: 115 72 11;
+    --c-amber-900: 88 55 8;
+    --c-red-50: 242 213 213;
+    --c-red-100: 236 195 195;
+    --c-red-200: 224 161 161;
+    --c-red-300: 212 106 106;
+    --c-red-400: 207 75 75;
+    --c-red-500: 197 48 48;
+    --c-red-600: 191 47 47;
+    --c-red-700: 156 36 36;
+    --c-rose-50: 242 212 220;
+    --c-rose-600: 190 49 87;
+    --c-rose-700: 158 40 71;
+    --c-violet-50: 225 216 244;
+    --c-violet-100: 212 199 239;
+    --c-violet-200: 188 166 228;
+    --c-violet-500: 122 63 221;
+    --c-violet-600: 104 51 198;
+    --c-violet-700: 85 39 166;
+    --c-teal-100: 200 229 225;
+    --c-teal-700: 14 107 99;
+    --c-sky-100: 203 226 239;
+    --c-sky-700: 10 90 130;
+    --c-indigo-100: 212 216 242;
+    --c-indigo-700: 58 67 165;
+    --c-slate-200: 197 207 224;
+    --c-slate-700: 42 54 80;
+    --c-panel: 228 234 244;
+    --c-gold: 178 116 26;
+    --c-gold-soft: 143 92 16;
+    color-scheme: light;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
   }
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+  p, li {
+    text-wrap: pretty;
+  }
   body {
-    @apply bg-ink-50 text-ink-900 font-sans antialiased;
-    background-image: radial-gradient(circle at 15% 0%, rgba(59, 118, 246, 0.06), transparent 45%),
-      radial-gradient(circle at 90% 10%, rgba(124, 92, 252, 0.05), transparent 40%);
-    background-attachment: fixed;
+    @apply bg-black text-ink-900 font-sans antialiased;
+    transition: background-color 300ms cubic-bezier(0.22, 1, 0.36, 1), color 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* A dark island inside the light theme (3D scene panels) re-applies its own text colour. */
+  [data-theme] {
+    color: rgb(var(--c-ink-900));
+  }
+  /* The faint page backdrop scene glows additively; on the light page, invert it so the same
+     particles read as dark ink with the same hues. */
+  [data-theme='light'] .scene-backdrop canvas {
+    filter: invert(1) hue-rotate(180deg);
   }
   ::selection {
-    @apply bg-brand-200 text-brand-950;
+    @apply bg-brand-100 text-ink-900;
   }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-ink-200/70 bg-white shadow-card;
+    @apply relative isolate rounded-2xl border border-white/[0.07] bg-surface/90 backdrop-blur-xl;
+    box-shadow: inset 0 1px 0 0 rgb(var(--c-white) / 0.04);
+  }
+  [data-theme='light'] .card {
+    box-shadow: 0 1px 2px rgb(19 32 58 / 0.05), 0 10px 28px -14px rgb(19 32 58 / 0.22);
+  }
+  /* Spotlight: a soft light follows the cursor across any card (position set in main.jsx). */
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(60, 155, 255, 0.09), transparent 45%);
+  }
+  .card:hover::before {
+    opacity: 1;
+  }
+  /* Interactive cards lift gently on hover. */
+  .card-hover {
+    @apply transition-[transform,border-color] duration-300 hover:-translate-y-0.5 hover:border-white/15;
   }
   .card-pad {
     @apply p-5 sm:p-6;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
-      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-300 active:scale-[0.98]
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1
       disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800;
+    @apply btn bg-brand-600 text-onaccent hover:bg-brand-500 active:bg-brand-600;
+    background-image: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+    background-size: 250% 100%;
+    background-position: 150% 0;
+    box-shadow: 0 0 0 1px rgba(125, 187, 255, 0.25) inset, 0 8px 24px -10px rgba(43, 140, 245, 0.8);
+    transition: background-position 900ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-primary:hover {
+    background-position: -50% 0;
   }
   .btn-secondary {
-    @apply btn border border-ink-200 bg-white text-ink-700 hover:border-ink-300 hover:bg-ink-50;
+    @apply btn border border-white/10 bg-white/[0.04] text-ink-800 backdrop-blur hover:border-white/20 hover:bg-white/[0.08];
   }
   .btn-ghost {
-    @apply btn text-ink-600 hover:bg-ink-100;
+    @apply btn text-ink-600 hover:bg-ink-100 hover:text-ink-900;
   }
   .btn-danger {
-    @apply btn border border-red-200 bg-red-50 text-red-700 hover:bg-red-100;
+    @apply btn border border-red-200 bg-surface text-red-700 hover:bg-red-50;
   }
   .btn-sm {
-    @apply px-3 py-1.5 text-xs;
+    @apply rounded-md px-2.5 py-1.5 text-xs;
   }
   .input {
-    @apply w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900
-      placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100;
+    @apply w-full rounded-lg border border-ink-200 bg-surface px-3 py-2 text-sm text-ink-900
+      placeholder:text-ink-400 hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500;
   }
   .label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-500;
+    @apply mb-1.5 block text-xs font-semibold text-ink-600;
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full border border-ink-200 bg-ink-50 px-2.5 py-1 text-xs font-medium text-ink-700;
+    @apply inline-flex items-center gap-1 rounded-md border border-ink-200 bg-ink-50 px-2 py-0.5 text-xs font-medium text-ink-700;
   }
   .chip-blue {
-    @apply chip border-brand-200 bg-brand-50 text-brand-700;
+    @apply chip border-brand-100 bg-brand-50 text-brand-700;
   }
   .chip-green {
-    @apply chip border-emerald-200 bg-emerald-50 text-emerald-700;
+    @apply chip border-emerald-100 bg-emerald-50 text-emerald-700;
   }
   .chip-amber {
-    @apply chip border-amber-200 bg-amber-50 text-amber-700;
+    @apply chip border-amber-100 bg-amber-50 text-amber-800;
   }
   .chip-red {
-    @apply chip border-red-200 bg-red-50 text-red-700;
+    @apply chip border-red-100 bg-red-50 text-red-700;
   }
   .chip-violet {
-    @apply chip border-violet-200 bg-violet-50 text-violet-700;
+    @apply chip border-violet-100 bg-violet-50 text-violet-700;
   }
   .section-title {
-    @apply text-lg font-semibold tracking-tight text-ink-900;
+    @apply text-base font-semibold tracking-tight text-ink-900;
   }
   .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-600;
+    @apply text-xs font-semibold text-brand-600;
   }
   .muted {
     @apply text-sm text-ink-500;
   }
+  .nav-section {
+    @apply px-3 pb-1 pt-5 text-xs font-medium text-white/40;
+  }
   .nav-link {
-    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-brand-100/70
-      transition hover:bg-white/10 hover:text-white;
+    @apply relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-white/60
+      transition-colors duration-300 hover:bg-white/5 hover:text-white;
   }
   .nav-link-active {
-    @apply bg-white/10 text-white shadow-inner;
+    @apply bg-white/10 text-white hover:bg-white/10 hover:text-white;
+  }
+  /* Page banner: a sheet of paper with a large headline, like the cover of a report. */
+  .hero-panel {
+    @apply relative isolate overflow-hidden rounded-3xl border border-white/[0.08] bg-panel/80 p-6 text-ink-900 backdrop-blur-xl sm:p-10;
+  }
+  .hero-panel h2,
+  .display-title {
+    background-image: linear-gradient(90deg, rgb(var(--c-ink-900)), rgb(var(--c-ink-500)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    @apply font-display text-3xl font-semibold tracking-tight text-ink-900 sm:text-4xl;
+  }
+  .hero-panel h2 em,
+  .display-title em {
+    @apply not-italic;
+    -webkit-text-fill-color: theme('colors.brand.600');
   }
   .divider {
-    @apply h-px w-full bg-ink-200/70;
+    @apply h-px w-full bg-ink-200;
   }
   .scroll-thin {
     scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-color: rgb(var(--c-ink-300)) transparent;
+  }
+}
+
+/* Named text styles (Heading / Title / Body / Button / Caption), each built from one Tailwind scale step. */
+@layer components {
+  .heading-1 { @apply text-6xl font-semibold tracking-tight; }
+  .heading-2 { @apply text-5xl font-semibold tracking-tight; }
+  .heading-3 { @apply text-4xl font-semibold tracking-tight; }
+  .heading-4 { @apply text-3xl font-semibold tracking-tight; }
+  .heading-5 { @apply text-2xl font-semibold tracking-tight; }
+  .heading-6 { @apply text-xl font-semibold; }
+  .title-1 { @apply text-xl font-medium; }
+  .title-2 { @apply text-lg font-medium; }
+  .title-3 { @apply text-base font-medium; }
+  .title-4 { @apply text-sm font-medium; }
+  .title-5 { @apply text-xs font-medium; }
+  .body-1 { @apply text-base font-semibold; }
+  .body-3 { @apply text-base font-normal; }
+  .body-4 { @apply text-sm font-semibold; }
+  .body-5 { @apply text-sm font-medium; }
+  .body-6 { @apply text-sm font-normal; }
+  .caption-3 { @apply text-xs font-semibold; }
+  .caption-4 { @apply text-xs font-medium; }
+  .caption-5 { @apply text-xs font-normal; }
+
+  /* Big numbers: tabular figures keep digits aligned as they count up. */
+  .numeral {
+    @apply font-sans font-semibold tabular-nums tracking-tighter;
+  }
+
+  /* Skeleton loaders shaped like the real layout, with a soft sweep. */
+  .skeleton {
+    @apply relative overflow-hidden rounded-md bg-ink-100;
+  }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 animate-shimmer;
+    background: linear-gradient(90deg, transparent, rgb(var(--c-white) / 0.06), transparent);
+  }
+
+  /* Page entrance: direct children rise in, one after another (capped at ~400ms). */
+  .stagger > * {
+    @apply animate-fade-up;
+  }
+  .stagger > *:nth-child(2) { animation-delay: 60ms; }
+  .stagger > *:nth-child(3) { animation-delay: 120ms; }
+  .stagger > *:nth-child(4) { animation-delay: 180ms; }
+  .stagger > *:nth-child(5) { animation-delay: 240ms; }
+  .stagger > *:nth-child(6) { animation-delay: 300ms; }
+  .stagger > *:nth-child(n + 7) { animation-delay: 360ms; }
+
+  /* Tagline reveal: words start muted and light up one at a time. */
+  .tagline-word {
+    color: rgb(var(--c-ink-900) / 0.22);
+    transition: color 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tagline-word.is-lit {
+    color: rgb(var(--c-ink-900));
+  }
+  .tagline-accent.is-lit {
+    color: theme('colors.brand.400');
+  }
+
+  /* Scroll reveal: set by useReveal(); rises 32px and fades in once. */
+  .reveal {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1), transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .reveal {
+    transform: none;
+  }
+  .skeleton::after {
+    display: none;
   }
 }
 
@@ -99,9 +396,5 @@
   .text-balance {
     text-wrap: balance;
   }
-  .bg-grid {
-    background-image: linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-    background-size: 28px 28px;
-  }
 }
+

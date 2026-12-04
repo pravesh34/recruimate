@@ -20,34 +20,46 @@ import api, { apiError } from '../services/api'
 import PoolJobPicker from '../components/PoolJobPicker'
 import { SCORE_DIMENSIONS, classNames, fmtDate, fmtDateTime, scoreTone } from '../services/utils'
 import InterviewChat from '../components/InterviewChat'
+import { ScoringHalo } from '../components/scene'
 import { CategoryRadar } from '../components/SkillChart'
-import { Badge, EmptyState, ErrorBanner, LoadingBlock, ProgressBar, ScoreRing, SectionHeading, StatCard } from '../components/ui'
+import { Badge, EmptyState, ErrorBanner, LoadingBlock, ProgressBar, ScoreRing, SectionHeading, StatCard, useConfirm } from '../components/ui'
 
 function StartScreen({ analyses, onStart, creating, error, selected, setSelected, limit, setLimit, sessions, onPoolPick, poolBusy }) {
   return (
     <div className="grid gap-6 xl:grid-cols-3">
       <div className="space-y-6 xl:col-span-2">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-[#1a2452] p-6 text-white shadow-lift sm:p-8">
-          <div className="absolute inset-0 bg-grid opacity-30" />
-          <div className="relative">
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-200/80">
-              <Mic className="h-3.5 w-3.5" /> Mock interview
+        <div data-theme="dark" className="relative isolate overflow-hidden rounded-3xl border border-white/[0.08] bg-panel p-6 sm:p-10">
+          {/* The interviewer: RecruiMate's scoring halo, one arc per scoring dimension. */}
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-full opacity-30 md:w-[44%] md:opacity-100">
+            <ScoringHalo className="h-full w-full" labels={false} />
+          </div>
+          <div className="relative max-w-md">
+            <p className="caption-4 flex items-center gap-2 text-white/60">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
+              Your interviewer is ready
             </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight">Practice the conversation, not just the answers.</h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-brand-100/75">
-              The interviewer asks one question at a time, evaluates each answer, follows up when it matters and
-              produces a final report. You can stop early at any point.
-            </p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <h2 className="heading-4 mt-3 bg-gradient-to-r from-white to-ink-500 bg-clip-text text-transparent sm:heading-3">
+              Practise the conversation,
+              <br /> not just the answers.
+            </h2>
+            <p className="body-6 mt-3 max-w-sm text-white/60">
+              One question at a time, like a real interview. Your scores and feedback arrive in a report at the end.</p>
+            <div className="mt-6 flex flex-wrap gap-2">
               {[
                 ['One question at a time', MessageIcon],
                 ['Scored on six dimensions', BarChart3],
-                ['Follow-ups that probe depth', TrendingUp],
+                ['Follow ups that probe depth', TrendingUp],
               ].map(([label, Icon]) => (
-                <div key={label} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-                  <Icon className="mb-1 h-4 w-4 text-brand-300" />
-                  <p className="text-[11px] leading-snug text-brand-100/80">{label}</p>
-                </div>
+                <span
+                  key={label}
+                  className="caption-4 inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white/75 backdrop-blur"
+                >
+                  <Icon className="h-3.5 w-3.5 text-brand-300" />
+                  {label}
+                </span>
               ))}
             </div>
           </div>
@@ -56,7 +68,7 @@ function StartScreen({ analyses, onStart, creating, error, selected, setSelected
         <PoolJobPicker
           icon={Target}
           title="Interview for a job from my pool"
-          description="Pick one of your saved jobs — RecruiMate analyses it against your resume and starts the interview straight away."
+          description="Pick a saved job and start straight away."
           actionLabel="Start interview for this job"
           onPick={onPoolPick}
           busy={poolBusy}
@@ -68,12 +80,12 @@ function StartScreen({ analyses, onStart, creating, error, selected, setSelected
           <EmptyState
             icon={Target}
             title="Analyse a job before your mock interview"
-            description="The interviewer needs a role and your compatibility report to ask relevant questions."
+            description="Analyse a job first so the questions fit the role."
             action={<Link to="/compatibility" className="btn-primary">Analyse a job</Link>}
           />
         ) : (
           <div className="card card-pad">
-            <SectionHeading title="Set up your session" description="Choose the target role and how long you want to practise." />
+            <SectionHeading title="Set up your session" />
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="label">Target role</label>
@@ -94,7 +106,7 @@ function StartScreen({ analyses, onStart, creating, error, selected, setSelected
                       onClick={() => setLimit(count)}
                       className={classNames(
                         'flex-1 rounded-lg py-2 text-xs font-semibold transition',
-                        limit === count ? 'bg-white text-brand-700 shadow-sm' : 'text-ink-500',
+                        limit === count ? 'bg-surface text-brand-700 shadow-sm' : 'text-ink-500',
                       )}
                     >
                       {count}
@@ -141,7 +153,7 @@ function StartScreen({ analyses, onStart, creating, error, selected, setSelected
                   <Link to={`/mock-interview/${session.id}`} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-ink-50">
                     <span
                       className={classNames(
-                        'flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-bold',
+                        'flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold',
                         session.score >= 65 ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600',
                       )}
                     >
@@ -149,7 +161,7 @@ function StartScreen({ analyses, onStart, creating, error, selected, setSelected
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-semibold text-ink-800">{session.role}</span>
-                      <span className="text-[10px] text-ink-400">
+                      <span className="text-xs text-ink-400">
                         {session.status === 'completed' ? 'Completed' : 'In progress'} · {fmtDate(session.created_at)}
                       </span>
                     </span>
@@ -186,20 +198,19 @@ function ReportView({ session, onRestart }) {
   return (
     <div className="space-y-6">
       <div className="card overflow-hidden">
-        <div className="relative bg-gradient-to-br from-brand-950 via-brand-900 to-[#1a2452] px-6 py-6 text-white">
-          <div className="absolute inset-0 bg-grid opacity-30" />
+        <div className="relative border-b border-ink-200 bg-paper px-6 py-6">
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-200/70">Interview report</p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight">{session.role}</h2>
-              <p className="mt-1 text-sm text-brand-100/70">
+              <p className="text-xs font-medium text-ink-600">Interview report</p>
+              <h2 className="mt-1">{session.role}</h2>
+              <p className="mt-1 text-sm text-ink-600">
                 {report.answered_questions || evaluations.length} answers evaluated · {fmtDateTime(session.created_at)}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <span className="chip border-white/15 bg-white/10 text-white">
+                <span className="chip border-ink-200 bg-surface text-ink-700">
                   <Sparkles className="h-3 w-3" /> {report.readiness || 'Assessed'}
                 </span>
-                <span className="chip border-white/15 bg-white/10 text-white">
+                <span className="chip border-ink-200 bg-surface text-ink-700">
                   <Mic className="h-3 w-3" /> {session.provider || 'heuristic'}
                 </span>
               </div>
@@ -263,7 +274,7 @@ function ReportView({ session, onRestart }) {
               ))}
             </ul>
           </div>
-          <div className="card card-pad bg-gradient-to-br from-brand-50 to-violet-50/60">
+          <div className="card card-pad bg-brand-50/50">
             <SectionHeading title="Recommendations" />
             <ul className="space-y-2">
               {(report.recommendations || []).map((item, i) => (
@@ -290,7 +301,7 @@ function ReportView({ session, onRestart }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium leading-relaxed text-ink-800">{evaluation.question}</p>
-                    <p className="mt-1 text-[11px] text-ink-400">Overall {Math.round(average)}/100</p>
+                    <p className="mt-1 text-xs text-ink-400">Overall {Math.round(average)}/100</p>
                   </div>
                   <ChevronDown className={classNames('mt-1 h-4 w-4 shrink-0 text-ink-400 transition', openQuestion && 'rotate-180')} />
                 </button>
@@ -298,16 +309,16 @@ function ReportView({ session, onRestart }) {
                   <div className="border-t border-ink-100 bg-ink-50/40 px-5 py-4">
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
-                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-ink-400">Your answer</p>
-                        <p className="rounded-xl bg-white p-3 text-xs leading-relaxed text-ink-600">{evaluation.answer}</p>
+                        <p className="mb-1 text-xs font-medium text-ink-400">Your answer</p>
+                        <p className="rounded-xl bg-surface p-3 text-xs leading-relaxed text-ink-600">{evaluation.answer}</p>
                       </div>
                       <div>
-                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-ink-400">Feedback</p>
-                        <p className="rounded-xl bg-white p-3 text-xs leading-relaxed text-ink-600">{evaluation.feedback}</p>
+                        <p className="mb-1 text-xs font-medium text-ink-400">Feedback</p>
+                        <p className="rounded-xl bg-surface p-3 text-xs leading-relaxed text-ink-600">{evaluation.feedback}</p>
                         <div className="mt-2 grid grid-cols-3 gap-2">
                           {SCORE_DIMENSIONS.map((dim) => (
-                            <div key={dim.key} className="rounded-lg bg-white px-2 py-1.5">
-                              <p className="text-[9px] text-ink-400">{dim.label}</p>
+                            <div key={dim.key} className="rounded-lg bg-surface px-2 py-1.5">
+                              <p className="text-xs text-ink-400">{dim.label}</p>
                               <p className="text-xs font-semibold text-ink-700">{Math.round(evaluation.scores?.[dim.key] || 0)}</p>
                             </div>
                           ))}
@@ -317,7 +328,7 @@ function ReportView({ session, onRestart }) {
                     {evaluation.suggestions?.length > 0 && (
                       <ul className="mt-3 space-y-1">
                         {evaluation.suggestions.map((suggestion, i) => (
-                          <li key={i} className="text-[11px] leading-relaxed text-ink-500">• {suggestion}</li>
+                          <li key={i} className="text-xs leading-relaxed text-ink-500">• {suggestion}</li>
                         ))}
                       </ul>
                     )}
@@ -333,6 +344,7 @@ function ReportView({ session, onRestart }) {
 }
 
 export default function MockInterview() {
+  const confirm = useConfirm()
   const { id } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -442,7 +454,7 @@ export default function MockInterview() {
 
   async function finishEarly() {
     if (!session) return
-    if (!window.confirm('Finish this interview now and generate a report from the answers so far?')) return
+    if (!(await confirm({ title: 'Finish this interview now?', message: 'A report will be generated from the answers you have given so far.', confirmLabel: 'Finish and score' }))) return
     setBusy(true)
     try {
       const data = await api.completeInterview(session.id)
@@ -455,7 +467,7 @@ export default function MockInterview() {
     }
   }
 
-  if (loading) return <LoadingBlock label="Loading interview…" />
+  if (loading) return <LoadingBlock label="Loading interview" />
 
   if (session?.status === 'completed') {
     return (
@@ -475,6 +487,23 @@ export default function MockInterview() {
             <InterviewChat session={session} onAnswer={answer} busy={busy} evaluation={evaluation} />
           </div>
           <div className="space-y-4">
+            <div data-theme="dark" className="relative h-56 overflow-hidden rounded-2xl border border-white/[0.08] bg-black" aria-live="polite">
+              <div aria-hidden className="pointer-events-none absolute inset-0">
+                <ScoringHalo
+                  className="h-full w-full"
+                  labels={false}
+                  busy={busy}
+                  scores={evaluation ? SCORE_DIMENSIONS.map((d) => (evaluation.scores || evaluation)[d.key]) : null}
+                />
+              </div>
+              <div className="absolute inset-x-0 bottom-0 flex items-center justify-between p-3">
+                <span className="caption-3 text-white">Interviewer</span>
+                <span className="caption-5 inline-flex items-center gap-1.5 rounded-md bg-white/10 px-2 py-1 text-white/80 backdrop-blur">
+                  <span className={classNames('h-1.5 w-1.5 rounded-full', busy ? 'animate-pulse bg-amber-300' : 'bg-emerald-400')} />
+                  {busy ? 'Evaluating your answer' : 'Listening'}
+                </span>
+              </div>
+            </div>
             <div className="card card-pad">
               <SectionHeading title="Session" />
               <div className="space-y-3 text-xs">
@@ -504,11 +533,11 @@ export default function MockInterview() {
               <ul className="mt-2 space-y-2">
                 {[
                   'Clarify the question if it is ambiguous.',
-                  'Use one concrete example, then explain the trade-off.',
+                  'Use one concrete example, then explain the trade off.',
                   'State assumptions instead of guessing silently.',
                   'End with the result or what you learned.',
                 ].map((tip) => (
-                  <li key={tip} className="flex gap-2 text-[11px] leading-relaxed text-ink-500">
+                  <li key={tip} className="flex gap-2 text-xs leading-relaxed text-ink-500">
                     <Clock className="mt-0.5 h-3 w-3 shrink-0 text-brand-400" /> {tip}
                   </li>
                 ))}

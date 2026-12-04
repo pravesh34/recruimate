@@ -56,7 +56,13 @@ def tailor_for_job(candidate, job_profile, posting_raw_text: str) -> dict:
     )
 
     scored: list[dict] = []
+    seen: set[str] = set()
     for bullet in _collect_bullets(candidate):
+        # The same line can appear under both experience and projects; show it once.
+        key = re.sub(r"[^a-z0-9]+", " ", bullet["text"].lower()).strip()
+        if not key or key in seen:
+            continue
+        seen.add(key)
         tech = " ".join(bullet.get("tech", [])).lower()
         text_lower = (bullet["text"] + " " + tech).lower()
         matched = _bullet_match(text_lower, required)

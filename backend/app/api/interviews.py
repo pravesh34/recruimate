@@ -24,7 +24,11 @@ from ..schemas import (
     InterviewQuestion,
     JobProfile,
 )
-from ..services.interview_service import build_final_report
+from ..services.interview_service import (
+    build_final_report,
+    interviewer_acknowledgement,
+    question_transition,
+)
 from .deps import get_current_user, get_gateway, iso
 from .schemas import (
     InterviewAnswerRequest,
@@ -126,6 +130,12 @@ def session_to_dict(session: InterviewSession, include_state: bool = False) -> d
     return data
 
 
+def _role_phrase(role: str) -> str:
+    """'Backend Engineer' -> 'Backend Engineer role'; leaves 'Data role' as it is."""
+    role = (role or "").strip() or "target"
+    return role if role.lower().endswith(("role", "position")) else f"{role} role"
+
+
 def _add_message(session: InterviewSession, role: str, content: str, meta: dict | None = None):
     message = InterviewMessage(session_id=session.id, role=role, content=content, meta=meta or {})
     session.messages.append(message)
@@ -194,7 +204,7 @@ async def _start_session(
 ):
     """Build the question bank and open a mock interview session."""
     bank, provider, agent_warning = await InterviewAgent(gateway).build_question_bank(
-        candidate, job, report, limit=max(question_limit, 6)
+        candidate, job, report, limit=max(question_limit + 2, 5)
     )
     questions = _order_for_interview(bank.questions, question_limit)
     if not questions:
@@ -224,9 +234,9 @@ async def _start_session(
         session,
         "assistant",
         (
-            f"Welcome. I'll run a short mock interview for **{session.role}**. "
-            "I will ask one question at a time and give feedback at the end. "
-            "Answer as you would in a real interview; it's fine to state assumptions."
+            f"Hi, thanks for joining me today. I'll be interviewing you for the **{_role_phrase(session.role)}**. "
+            "We'll go through a few questions, one at a time. Take your time, and feel free to think out loud. "
+            "You'll get your feedback in a report at the end. Let's get started."
         ),
         {"kind": "intro"},
     )
@@ -266,6 +276,23 @@ async def create_interview(
     return {**session_to_dict(session), "warning": warning}
 
 
+async def _final_report(session, evaluations, candidate, gateway):
+    """Deterministic averages, then an LLM-written debrief grounded in the transcript."""
+    report = build_final_report(evaluations, candidate)
+    transcript = [
+        {
+            "question": e.question,
+            "answer": (e.answer or "")[:1500],
+            "score": (e.scores or {}).get("overall", 0),
+            "feedback": e.feedback,
+        }
+        for e in sorted(session.evaluations, key=lambda e: e.id)
+    ]
+    if transcript:
+        report = await InterviewAgent(gateway).debrief(session.role, transcript, report)
+    return report
+
+
 @router.post("/{interview_id}/answer")
 async def answer_interview(
     interview_id: int,
@@ -295,13 +322,38 @@ async def answer_interview(
         (db.get(ResumeProfile, compatibility.resume_id).profile if compatibility else {}) or {}
     )
     agent = InterviewAgent(gateway)
-    evaluation, provider = await agent.evaluate(question, answer, candidate)
+    # Is this an answer to a follow-up? Then judge it against the follow-up only.
+    pending_follow_up = state.get("pending_follow_up") or ""
+    if not pending_follow_up and state.get("follow_up_used"):
+        # Sessions started before pending_follow_up existed: recover it from the chat.
+        last = [m for m in sorted(session.messages, key=lambda m: m.id) if m.role == "assistant"]
+        if last and (last[-1].meta or {}).get("kind") == "follow_up":
+            pending_follow_up = last[-1].content
+    if pending_follow_up:
+        asked = InterviewQuestion(
+            id=f"{question.id}-follow-up",
+            type=question.type,
+            question=pending_follow_up,
+            why_asked=f"Follow-up to: {question.question}",
+            related_skill=question.related_skill,
+        )
+        evaluation, provider = await agent.evaluate(
+            asked, answer, candidate, follow_up_to=question.question
+        )
+    else:
+        asked = question
+        evaluation, provider = await agent.evaluate(question, answer, candidate)
 
-    _add_message(session, "candidate", answer, {"kind": "answer", "question_id": question.id})
+    _add_message(
+        session,
+        "candidate",
+        answer,
+        {"kind": "answer", "question_id": asked.id, "follow_up": bool(pending_follow_up)},
+    )
     db.add(
         InterviewEvaluation(
             session_id=session.id,
-            question=question.question,
+            question=asked.question,
             answer=answer,
             scores={
                 "technical_accuracy": evaluation.technical_accuracy,
@@ -317,28 +369,38 @@ async def answer_interview(
         )
     )
     session.provider = provider
-    state["answered"] = int(state.get("answered", 0)) + 1
+
+    # Acknowledge the answer like an interviewer would before moving on. Scores, feedback and
+    # suggestions are stored for the final report and never spoken during the interview.
+    reply = evaluation.reply.strip() or interviewer_acknowledgement(answer)
+    if reply:
+        _add_message(session, "assistant", reply, {"kind": "feedback", "question_id": asked.id})
 
     completed = False
-    if evaluation.follow_up and not state.get("follow_up_used"):
+    if evaluation.follow_up.strip() and not pending_follow_up:
+        state["pending_follow_up"] = evaluation.follow_up.strip()
         state["follow_up_used"] = True
         _add_message(
             session,
             "assistant",
-            evaluation.follow_up,
+            evaluation.follow_up.strip(),
             {"kind": "follow_up", "question_id": question.id},
         )
     else:
+        # The main question (and its follow-up, if any) is done.
+        state["pending_follow_up"] = ""
         state["follow_up_used"] = False
+        state["answered"] = int(state.get("answered", 0)) + 1
         state["index"] = index + 1
         if state["index"] >= len(questions) or state["answered"] >= int(state.get("max_questions", len(questions))):
             completed = True
         else:
             nxt = questions[state["index"]]
+            transition = question_transition(nxt["question"], state["index"])
             _add_message(
                 session,
                 "assistant",
-                nxt["question"],
+                f"{transition} {nxt['question']}".strip(),
                 {"kind": "question", "question_id": nxt.get("id"), "type": nxt.get("type")},
             )
 
@@ -368,15 +430,16 @@ async def answer_interview(
             )
             for e in session.evaluations
         ]
-        report = build_final_report(evaluations, candidate)
+        report = await _final_report(session, evaluations, candidate, gateway)
         session.report = report.model_dump()
         session.status = "completed"
         _add_message(
             session,
             "assistant",
             (
-                f"That completes the interview. Average score: **{report.overall_performance:.0f}/100** "
-                f"({report.readiness}). Open the report tab for strengths and next steps."
+                "That's all the questions I had. Thank you for your time today, I enjoyed the conversation. "
+                f"Your report is ready: average score **{report.overall_performance:.0f}/100** ({report.readiness}), "
+                "with strengths and next steps for each answer."
             ),
             {"kind": "summary"},
         )
@@ -392,9 +455,10 @@ async def answer_interview(
 
 
 @router.post("/{interview_id}/complete")
-def complete_interview(
+async def complete_interview(
     interview_id: int,
     db: Session = Depends(get_db),
+    gateway: GatewayManager = Depends(get_gateway),
     user=Depends(get_current_user),
 ):
     session = db.get(InterviewSession, interview_id)
@@ -421,7 +485,7 @@ def complete_interview(
         )
         for e in session.evaluations
     ]
-    report = build_final_report(evaluations)
+    report = await _final_report(session, evaluations, None, gateway)
     session.report = report.model_dump()
     session.status = "completed"
     db.commit()

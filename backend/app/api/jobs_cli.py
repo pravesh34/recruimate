@@ -170,6 +170,16 @@ async def cli_job_detail(
     try:
         result = await jobs_cli.show(job_id, user_id=user.id)
     except jobs_cli.JobsCliError as exc:
+        # Guest mode cannot open LinkedIn job details; read the public posting instead.
+        ref = job_id.split(":", 1)[-1]
+        if ref.isdigit() and (job_id.lower().startswith("linkedin:") or "linkedin" in str(exc).lower()):
+            from ..services.linkedin_public import LinkedInPublicError, fetch_posting
+
+            try:
+                raw = await fetch_posting(ref)
+            except LinkedInPublicError as pub_exc:
+                raise HTTPException(502, str(pub_exc)) from pub_exc
+            return {"listing": normalize_job(raw), "duration_ms": 0, "via": "linkedin-public"}
         raise HTTPException(502 if exc.retryable else 400, str(exc)) from exc
     data = result.data if isinstance(result.data, dict) else {}
     raw = data.get("job") if isinstance(data.get("job"), dict) else data

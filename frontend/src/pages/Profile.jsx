@@ -126,22 +126,21 @@ export default function Profile() {
       <ErrorBanner message={error} onDismiss={() => setError('')} />
 
       {/* Identity header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-[#1a2452] p-6 text-white shadow-lift sm:p-8">
-        <div className="absolute inset-0 bg-grid opacity-40" />
+      <div className="hero-panel">
         <div className="relative flex flex-wrap items-start justify-between gap-6">
           <div className="flex items-start gap-4">
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 text-xl font-bold">
+            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ink-50 text-xl font-bold">
               {initials(profile?.name)}
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-200/80">
+              <p className="text-xs font-medium text-ink-600">
                 My profile
               </p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight">{profile?.name || 'Candidate'}</h2>
+              <h2 className="mt-1">{profile?.name || 'Candidate'}</h2>
               {profile?.headline && (
-                <p className="mt-0.5 text-sm text-brand-100/80">{profile.headline}</p>
+                <p className="mt-0.5 text-sm text-ink-600">{profile.headline}</p>
               )}
-              <div className="mt-3 flex flex-wrap gap-3 text-xs text-brand-100/70">
+              <div className="mt-3 flex flex-wrap gap-3 text-xs text-ink-600">
                 {profile?.email && (
                   <span className="flex items-center gap-1">
                     <Mail className="h-3 w-3" /> {profile.email}
@@ -165,7 +164,7 @@ export default function Profile() {
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={busy}
-              className="btn bg-white text-brand-900 hover:bg-brand-50 btn-sm"
+              className="btn-primary btn-sm"
             >
               <Upload className="h-3 w-3" />
               {busy ? 'Parsing…' : 'Upload new résumé'}
@@ -174,7 +173,7 @@ export default function Profile() {
               type="button"
               onClick={openResume}
               disabled={!resume?.id}
-              className="btn border-white/20 bg-white/10 text-white hover:bg-white/20 btn-sm"
+              className="btn border-ink-200 bg-ink-50 text-ink-900 hover:bg-ink-100 btn-sm"
             >
               <FileText className="h-3 w-3" /> Open my résumé (PDF)
             </button>
@@ -190,7 +189,7 @@ export default function Profile() {
         />
 
         {busy && (
-          <p className="relative mt-4 text-xs text-brand-100/70">
+          <p className="relative mt-4 text-xs text-ink-600">
             Uploading {progress}% · extracting profile…
           </p>
         )}
@@ -207,8 +206,8 @@ export default function Profile() {
             ['Pool jobs', pool.length],
             ['Analyses run', analyses.length],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-2xl bg-white/10 px-4 py-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-200/70">
+            <div key={label} className="rounded-2xl bg-ink-50 px-4 py-3">
+              <p className="text-xs font-medium text-ink-600">
                 {label}
               </p>
               <p className="mt-0.5 text-lg font-bold">{value}</p>
@@ -237,7 +236,7 @@ export default function Profile() {
             )}
             {profile?.soft_skills?.length ? (
               <>
-                <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+                <p className="mt-4 text-xs font-medium text-ink-500">
                   Soft skills
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -294,7 +293,7 @@ export default function Profile() {
                       {p.tech?.length ? (
                         <div className="mt-2 flex flex-wrap gap-1">
                           {p.tech.map((t) => (
-                            <span key={t} className="chip text-[10px]">
+                            <span key={t} className="chip text-xs">
                               {t}
                             </span>
                           ))}
@@ -332,7 +331,7 @@ export default function Profile() {
                 <div className="flex flex-wrap gap-1.5">
                   {certifications.map((c, i) => (
                     <span key={i} className="chip chip-green">
-                      {c.name}
+                      {typeof c === 'string' ? c : c?.name}
                     </span>
                   ))}
                 </div>
@@ -478,7 +477,7 @@ export default function Profile() {
 
       {/* Improvement suggestions */}
       {(profile?.improvement_suggestions?.length ?? 0) > 0 && (
-        <section className="card card-pad bg-gradient-to-br from-brand-50 to-violet-50/60">
+        <section className="card card-pad bg-brand-50/50">
           <SectionHeading title="Improvement suggestions" />
           <ul className="space-y-2">
             {(profile.improvement_suggestions || []).map((item, i) => (
@@ -487,7 +486,7 @@ export default function Profile() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 rounded-xl bg-white/70 px-3 py-2 text-[11px] leading-relaxed text-ink-500">
+          <p className="mt-4 rounded-xl bg-surface/70 px-3 py-2 text-xs leading-relaxed text-ink-500">
             Suggestions never invent experience. Rewrite with what you actually did, using action → tool → result.
           </p>
         </section>

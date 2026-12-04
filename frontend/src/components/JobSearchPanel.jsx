@@ -230,7 +230,7 @@ export default function JobSearchPanel({ onImported }) {
         </div>
         <span
           className={classNames(
-            'chip text-[11px]',
+            'chip text-xs',
             cliAvailable
               ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
               : 'border-ink-200 bg-ink-50 text-ink-500',
@@ -259,7 +259,7 @@ export default function JobSearchPanel({ onImported }) {
                 disabled && 'cursor-not-allowed border-ink-100 bg-ink-50 text-ink-300',
                 active
                   ? 'border-brand-300 bg-brand-50 text-brand-700'
-                  : !disabled && 'border-ink-200 bg-white text-ink-500 hover:border-ink-300',
+                  : !disabled && 'border-ink-200 bg-surface text-ink-500 hover:border-ink-300',
               )}
             >
               {s.label}
@@ -271,7 +271,7 @@ export default function JobSearchPanel({ onImported }) {
       {/* Unified search form */}
       <div className="flex flex-wrap items-end gap-3">
         <label className="min-w-[220px] flex-[2]">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+          <span className="mb-1 block text-xs font-medium text-ink-500">
             Search term (optional)
           </span>
           <input
@@ -279,34 +279,34 @@ export default function JobSearchPanel({ onImported }) {
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && !searching && runSearch()}
             placeholder="e.g. backend engineer, data analyst, fastapi"
-            className="w-full rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 placeholder:text-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+            className="w-full rounded-xl border border-ink-200 bg-surface px-3 py-2 text-sm text-ink-800 placeholder:text-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
           />
         </label>
 
         {hasCliFields && (
           <label className="min-w-[170px] flex-1">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+            <span className="mb-1 block text-xs font-medium text-ink-500">
               Location
             </span>
             <input
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="e.g. Toronto, ON"
-              className="w-full rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 placeholder:text-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+              className="w-full rounded-xl border border-ink-200 bg-surface px-3 py-2 text-sm text-ink-800 placeholder:text-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
             />
           </label>
         )}
 
         {hasCliFields && (
           <label className="w-24">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+            <span className="mb-1 block text-xs font-medium text-ink-500">
               Country
             </span>
             <input
               value={country}
               onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))}
               placeholder="CA"
-              className="w-full rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 placeholder:text-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+              className="w-full rounded-xl border border-ink-200 bg-surface px-3 py-2 text-sm text-ink-800 placeholder:text-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
             />
           </label>
         )}
@@ -324,13 +324,13 @@ export default function JobSearchPanel({ onImported }) {
         )}
 
         <label className="w-24">
-          <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+          <span className="mb-1 block text-xs font-medium text-ink-500">
             Count
           </span>
           <select
             value={limit}
             onChange={(e) => setLimit(Number(e.target.value))}
-            className="w-full rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+            className="w-full rounded-xl border border-ink-200 bg-surface px-3 py-2 text-sm font-medium text-ink-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
           >
             {[6, 12, 20, 30].map((n) => (
               <option key={n} value={n}>
@@ -403,29 +403,29 @@ export default function JobSearchPanel({ onImported }) {
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <span
                         className={classNames(
-                          'rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                          'rounded-full px-2 py-0.5 text-xs font-semibold',
                           SOURCE_BADGE[row.source] || 'bg-ink-100 text-ink-600',
                         )}
                       >
                         {row.source}
                       </span>
                       {(row.remote || row.kind === 'board') && (
-                        <span className="chip border-emerald-200 bg-emerald-50 text-[10px] text-emerald-700">
+                        <span className="chip border-emerald-200 bg-emerald-50 text-xs text-emerald-700">
                           Remote
                         </span>
                       )}
                       {row.employment_type && (
-                        <span className="chip text-[10px]">{row.employment_type}</span>
+                        <span className="chip text-xs">{row.employment_type}</span>
                       )}
                       {row.experience_level && (
-                        <span className="chip text-[10px]">{row.experience_level}</span>
+                        <span className="chip text-xs">{row.experience_level}</span>
                       )}
-                      {row.salary_text && <span className="chip text-[10px]">{row.salary_text}</span>}
+                      {row.salary_text && <span className="chip text-xs">{row.salary_text}</span>}
                       {row.posted_at && (
-                        <span className="chip text-[10px]">Posted {row.posted_at}</span>
+                        <span className="chip text-xs">Posted {row.posted_at}</span>
                       )}
                       {row.tags?.length > 0 && (
-                        <span className="text-[10px] text-ink-400">
+                        <span className="text-xs text-ink-400">
                           {row.tags.slice(0, 5).join(', ')}
                         </span>
                       )}

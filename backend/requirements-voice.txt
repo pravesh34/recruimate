@@ -1,0 +1,6 @@
+# Natural interviewer voice: Kyutai Pocket TTS, runs locally on the CPU.
+# Large (pulls in PyTorch, about 1 GB); the voice model downloads on first use.
+# Install on machines that should use it:  pip install -r requirements-voice.txt
+# Then keep TTS_ENGINE=auto (or set TTS_ENGINE=pocket) in .env.
+-r requirements.txt
+pocket-tts>=4.0

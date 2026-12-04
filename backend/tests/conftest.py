@@ -21,10 +21,15 @@ for key in (
     "OPENROUTER_API_KEY",
     "GROQ_API_KEY",
     "GEMINI_API_KEY",
+    "NVIDIA_API_KEY",
+    "CEREBRAS_API_KEY",
+    "AGENT_API_KEYS",
     "OPENCODE_PASSWORD",
     "API_TOKEN",
 ):
     os.environ[key] = ""
+# Tests must never reach the developer's real job-board CLI.
+os.environ["JOBS_CLI_ENABLED"] = "false"
 
 import pytest  # noqa: E402
 import sys  # noqa: E402

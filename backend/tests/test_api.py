@@ -104,6 +104,9 @@ def test_interview_prep_and_mock_flow(client, compatibility):
     body = answered.json()
     assert body["evaluation"]["overall"] > 0
     assert body["session"]["progress"]["answered"] == 1
+    reply, nxt = body["session"]["messages"][-2:]
+    assert reply["meta"]["kind"] == "feedback" and reply["content"]
+    assert nxt["meta"]["kind"] == "question"
 
     finished = client.post(f"/api/interviews/{session_id}/complete")
     assert finished.status_code == 200

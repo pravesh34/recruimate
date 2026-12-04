@@ -8,7 +8,7 @@ from __future__ import annotations
 from .base import ProviderConfig
 
 
-DEFAULT_FALLBACK_ORDER = ["openrouter", "groq", "gemini", "opencode", "ollama", "custom"]
+DEFAULT_FALLBACK_ORDER = ["groq", "gemini", "cerebras", "openrouter", "nvidia", "opencode", "ollama", "custom"]
 
 
 def fallback_candidates(
