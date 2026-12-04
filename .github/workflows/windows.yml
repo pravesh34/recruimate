@@ -37,3 +37,43 @@ jobs:
           for i in $(seq 1 180); do grep -q "is running\|✗" app2.log && break; sleep 1; done
           cat app2.log
           grep -q "Port 8000 is in use" app2.log && curl -fs http://localhost:5173/api/health && echo " restart OK"
+
+  # A PC with no Python and no Node: windows.sh must install both with winget.
+  bare-windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove Python and Node from this machine
+        shell: pwsh
+        run: |
+          Remove-Item C:\Windows\py.exe, C:\Windows\pyw.exe -Force -ErrorAction SilentlyContinue
+          if (Test-Path "C:\Program Files\nodejs") { Rename-Item "C:\Program Files\nodejs" nodejs-hidden }
+          winget --version
+      - name: windows.sh installs Python and Node, then starts the app
+        run: |
+          export PATH="$(echo "$PATH" | tr ':' '\n' | grep -viE 'python|node|npm|hostedtoolcache' | paste -sd:)"
+          ! command -v py && ! command -v node && echo "bare: no py, no node"
+          bash windows.sh > app.log 2>&1 &
+          for i in $(seq 1 1500); do grep -q "is running\|✗" app.log && break; sleep 1; done
+          cat app.log
+          grep -q "Installing Python" app.log && grep -q "Installing Node" app.log
+          curl -fs http://localhost:5173/api/health && echo " bare PC OK"
+
+  # --docker on a Linux runner (Windows runners cannot run Linux containers); uname is faked
+  # so the script takes its Windows path.
+  docker-mode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: bash windows.sh --docker
+        run: |
+          mkdir -p /tmp/fake && printf '#!/bin/sh\necho MINGW64_NT-10.0\n' > /tmp/fake/uname && chmod +x /tmp/fake/uname
+          PATH="/tmp/fake:$PATH" bash windows.sh --docker
+          curl -fs http://localhost:3000 | grep -q '<div id="root"' && echo "frontend OK"
+          curl -fs http://localhost:3000/api/health && echo " proxy OK"
+          docker compose down

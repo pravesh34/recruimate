@@ -106,7 +106,8 @@ find_python() {
   for cand in "py -3.12" "py -3.13" "py -3.11" "py -3.10" "py -3" python python3 \
               "$LAD/Programs/Python/Python312/python.exe" \
               "$LAD/Programs/Python/Python313/python.exe" \
-              "$LAD/Programs/Python/Python311/python.exe"; do
+              "$LAD/Programs/Python/Python311/python.exe" \
+              "/c/Program Files/Python312/python.exe" "/c/Program Files/Python313/python.exe"; do
     case "$cand" in /*|[A-Za-z]:*) [ -x "$cand" ] || continue ;; *) command -v "${cand%% *}" >/dev/null 2>&1 || continue ;; esac
     # shellcheck disable=SC2086  # "py -3.12" must split into command and flag; full paths are tested quoted
     if [ -x "$cand" ]; then v=$("$cand" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null)
