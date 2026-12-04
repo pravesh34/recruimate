@@ -6,6 +6,7 @@ carry user_id so authentication can be layered on without a schema migration.
 from __future__ import annotations
 
 import datetime as dt
+from pathlib import Path
 from typing import Generator
 
 from sqlalchemy import (
@@ -20,6 +21,7 @@ from sqlalchemy import (
     UniqueConstraint,
     create_engine,
 )
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 from ..config import settings
@@ -353,6 +355,11 @@ class UsageLog(Base, TimestampMixin):
     completion_tokens: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str] = mapped_column(Text, default="")
 
+
+# A fresh clone has no backend/data/ folder; SQLite cannot create the file without it.
+_db_file = make_url(settings.database_url).database
+if settings.database_url.startswith("sqlite") and _db_file and _db_file != ":memory:":
+    Path(_db_file).parent.mkdir(parents=True, exist_ok=True)
 
 engine = create_engine(
     settings.database_url,
