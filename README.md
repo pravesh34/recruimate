@@ -20,7 +20,7 @@ interviewer. It works **offline with no API keys**, and gets smarter when you co
 
 ## Quick start
 
-You need **Python 3.10+** and **Node.js 18+** (macOS or Linux; on Windows use WSL).
+You need **Python 3.10+** and **Node.js 18+** (macOS or Linux). **Windows:** open Git Bash in the project folder and run `bash windows.sh`: it installs Python and Node with winget if they are missing, installs everything, and opens the app (`--help` lists the options, `--docker` runs it in Docker Desktop instead).
 
 ```bash
 git clone https://github.com/pravesh34/recruimate.git
@@ -127,7 +127,7 @@ All settings live in `.env` (copy `.env.example`). The ones people change most:
 - **`python3 -m venv` fails on Debian/Ubuntu:** install it with `sudo apt install python3-venv`.
 - **Packages copied from another computer:** if `frontend/node_modules` came from a different OS or CPU (for example macOS to Linux), `./test.sh` notices and reinstalls it.
 - **Behind a proxy or offline:** the first install needs internet. After that the app and tests run offline.
-- **Windows:** run the scripts in WSL or Git Bash.
+- **Windows:** run `bash windows.sh` in Git Bash (or `./test.sh` and `./r.sh` in WSL). If Python or Node was just installed and is not found, close and reopen Git Bash.
 - **Slow first install on a phone (Termux) or small device:** some packages compile from source; give it a few minutes.
 
 **Running**
