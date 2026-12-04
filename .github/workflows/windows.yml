@@ -33,6 +33,7 @@ jobs:
         run: |
           bash windows.sh --install
           bash windows.sh > app2.log 2>&1 &
-          for i in $(seq 1 120); do curl -fs http://localhost:5173/api/health >/dev/null && break; sleep 1; done
+          # The first run still holds the ports, so wait for this run's own "is running" line.
+          for i in $(seq 1 180); do grep -q "is running\|✗" app2.log && break; sleep 1; done
           cat app2.log
           grep -q "Port 8000 is in use" app2.log && curl -fs http://localhost:5173/api/health && echo " restart OK"
