@@ -19,7 +19,7 @@ import {
 import { classNames } from '../services/utils'
 import api from '../services/api'
 import { useAuth } from '../services/auth'
-import { LoadingBlock } from './ui'
+import { LoadingBlock, ThemeToggle } from './ui'
 import { SkillDrift } from './scene'
 
 const NAV_GROUPS = [
@@ -152,6 +152,7 @@ function Sidebar({ onNavigate }) {
             <p className="truncate text-xs font-semibold text-white">{displayName}</p>
             <p className="truncate text-xs text-white/50">{user?.email || 'Local & private'}</p>
           </div>
+          <ThemeToggle className="text-white/50" />
           <button
             type="button"
             onClick={handleSignOut}
@@ -235,12 +236,12 @@ export default function Layout() {
 
       {/* Content floats on a rounded sheet inset from the black frame. */}
       <div className="flex min-w-0 flex-1 flex-col lg:py-2 lg:pl-60 lg:pr-2">
-        <div className="relative isolate flex min-h-screen flex-1 flex-col overflow-hidden bg-[#0A0A0A] lg:min-h-[calc(100vh-16px)] lg:rounded-2xl lg:border lg:border-white/10">
+        <div className="relative isolate flex min-h-screen flex-1 flex-col overflow-hidden bg-panel lg:min-h-[calc(100vh-16px)] lg:rounded-2xl lg:border lg:border-white/10">
           {/* Masthead scene: each area of the app has its own live ThreeUI backdrop, fading into the page. */}
           <div
             key={`scene-${base}`}
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px] animate-fade-up"
+            className="scene-backdrop pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px] animate-fade-up"
             style={{
               // Fade out downward and toward the title on the left, so names never sit under it.
               maskImage: 'linear-gradient(to bottom, black 35%, transparent), linear-gradient(to right, transparent 30%, black 75%)',
@@ -257,13 +258,14 @@ export default function Layout() {
               <Menu className="h-5 w-5" />
             </button>
             <Logo />
+            <ThemeToggle className="ml-auto" />
           </header>
 
           <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 sm:px-6 lg:px-10">
             {/* Page title: large, with the one page level action on the right. */}
             <div key={`title-${base}`} className="flex animate-rise flex-wrap items-end justify-between gap-4 pb-10 pt-16 lg:pt-24">
               <div className="min-w-0">
-                <h1 className="heading-3 bg-gradient-to-r from-white to-[#9B9B9B] bg-clip-text text-transparent sm:heading-2">
+                <h1 className="heading-3 bg-gradient-to-r from-white to-ink-500 bg-clip-text text-transparent sm:heading-2">
                   {meta.title}
                 </h1>
               </div>

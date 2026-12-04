@@ -1,79 +1,36 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: ['selector', '[data-theme="dark"]'],
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
-      // Dark only theme. Canvas and surfaces use the dark palette from the design rules
-      // (#000 · #181818 · #1F1F1F · #272727 · #313131). The ink scale is inverted, so
-      // "ink-900" is still "strongest text" and every existing class keeps its meaning.
+      // Two themes from one palette: every colour is a CSS variable set in index.css
+      // (:root = dark, [data-theme="light"] = mist-blue light). The ink scale runs from
+      // background (50) to strongest text (900) in both themes, so class names keep their
+      // meaning. "white" and "black" are themed too: white is the foreground colour
+      // (white on dark, navy on light) and black is the canvas.
       colors: {
-        surface: '#181818',
-        paper: '#181818',
-        ink: {
-          50: '#1F1F1F',
-          100: '#272727',
-          200: '#2E2E2E',
-          300: '#3D3D3D',
-          400: '#6B6B6B',
-          500: '#8F8F8F',
-          600: '#A8A8A8',
-          700: '#CDCDCD',
-          800: '#E3E3E3',
-          900: '#F5F5F5',
-        },
-        brand: {
-          50: '#0B1A2E',
-          100: '#10284A',
-          200: '#173C6B',
-          300: '#5AAAFF',
-          400: '#3C9BFF',
-          500: '#2B8CF5',
-          600: '#1A7FE8',
-          700: '#7DBBFF',
-          800: '#B4D7FF',
-          900: '#D9EBFF',
-          950: '#EEF6FF',
-        },
-        emerald: {
-          50: '#0B2219',
-          100: '#0E3324',
-          200: '#14532D',
-          700: '#34D399',
-          800: '#6EE7B7',
-        },
-        amber: {
-          50: '#2A1F06',
-          100: '#3D2C08',
-          200: '#5C420C',
-          600: '#FBBF24',
-          700: '#FCD34D',
-          800: '#FDE68A',
-          900: '#FEF3C7',
-        },
-        red: {
-          50: '#2A0F10',
-          100: '#3D1416',
-          200: '#5C1D20',
-          600: '#F87171',
-          700: '#FCA5A5',
-        },
-        rose: { 50: '#2A0F16', 600: '#FB7185', 700: '#FDA4AF' },
-        violet: {
-          50: '#1C1130',
-          100: '#2A1A47',
-          200: '#3B2563',
-          500: '#9747FF',
-          600: '#B57BFF',
-          700: '#C9A0FF',
-        },
-        teal: { 100: '#0E2F2C', 700: '#5EEAD4' },
-        sky: { 100: '#0C2533', 700: '#7DD3FC' },
-        indigo: { 100: '#1A1C3D', 700: '#A5B4FC' },
-        slate: { 200: '#2E2E2E', 700: '#CDCDCD' },
-        mint: {
-          500: '#12b981',
-          600: '#0e9f6e',
-        },
+        surface: 'rgb(var(--c-surface) / <alpha-value>)',
+        paper: 'rgb(var(--c-paper) / <alpha-value>)',
+        white: 'rgb(var(--c-white) / <alpha-value>)',
+        black: 'rgb(var(--c-black) / <alpha-value>)',
+        ink: { 50: 'rgb(var(--c-ink-50) / <alpha-value>)', 100: 'rgb(var(--c-ink-100) / <alpha-value>)', 200: 'rgb(var(--c-ink-200) / <alpha-value>)', 300: 'rgb(var(--c-ink-300) / <alpha-value>)', 400: 'rgb(var(--c-ink-400) / <alpha-value>)', 500: 'rgb(var(--c-ink-500) / <alpha-value>)', 600: 'rgb(var(--c-ink-600) / <alpha-value>)', 700: 'rgb(var(--c-ink-700) / <alpha-value>)', 800: 'rgb(var(--c-ink-800) / <alpha-value>)', 900: 'rgb(var(--c-ink-900) / <alpha-value>)' },
+        brand: { 50: 'rgb(var(--c-brand-50) / <alpha-value>)', 100: 'rgb(var(--c-brand-100) / <alpha-value>)', 200: 'rgb(var(--c-brand-200) / <alpha-value>)', 300: 'rgb(var(--c-brand-300) / <alpha-value>)', 400: 'rgb(var(--c-brand-400) / <alpha-value>)', 500: 'rgb(var(--c-brand-500) / <alpha-value>)', 600: 'rgb(var(--c-brand-600) / <alpha-value>)', 700: 'rgb(var(--c-brand-700) / <alpha-value>)', 800: 'rgb(var(--c-brand-800) / <alpha-value>)', 900: 'rgb(var(--c-brand-900) / <alpha-value>)', 950: 'rgb(var(--c-brand-950) / <alpha-value>)' },
+        emerald: { 50: 'rgb(var(--c-emerald-50) / <alpha-value>)', 100: 'rgb(var(--c-emerald-100) / <alpha-value>)', 200: 'rgb(var(--c-emerald-200) / <alpha-value>)', 500: 'rgb(var(--c-emerald-500) / <alpha-value>)', 700: 'rgb(var(--c-emerald-700) / <alpha-value>)', 800: 'rgb(var(--c-emerald-800) / <alpha-value>)' },
+        amber: { 50: 'rgb(var(--c-amber-50) / <alpha-value>)', 100: 'rgb(var(--c-amber-100) / <alpha-value>)', 200: 'rgb(var(--c-amber-200) / <alpha-value>)', 600: 'rgb(var(--c-amber-600) / <alpha-value>)', 700: 'rgb(var(--c-amber-700) / <alpha-value>)', 800: 'rgb(var(--c-amber-800) / <alpha-value>)', 900: 'rgb(var(--c-amber-900) / <alpha-value>)' },
+        red: { 50: 'rgb(var(--c-red-50) / <alpha-value>)', 100: 'rgb(var(--c-red-100) / <alpha-value>)', 200: 'rgb(var(--c-red-200) / <alpha-value>)', 300: 'rgb(var(--c-red-300) / <alpha-value>)', 400: 'rgb(var(--c-red-400) / <alpha-value>)', 500: 'rgb(var(--c-red-500) / <alpha-value>)', 600: 'rgb(var(--c-red-600) / <alpha-value>)', 700: 'rgb(var(--c-red-700) / <alpha-value>)' },
+        rose: { 50: 'rgb(var(--c-rose-50) / <alpha-value>)', 600: 'rgb(var(--c-rose-600) / <alpha-value>)', 700: 'rgb(var(--c-rose-700) / <alpha-value>)' },
+        violet: { 50: 'rgb(var(--c-violet-50) / <alpha-value>)', 100: 'rgb(var(--c-violet-100) / <alpha-value>)', 200: 'rgb(var(--c-violet-200) / <alpha-value>)', 500: 'rgb(var(--c-violet-500) / <alpha-value>)', 600: 'rgb(var(--c-violet-600) / <alpha-value>)', 700: 'rgb(var(--c-violet-700) / <alpha-value>)' },
+        teal: { 100: 'rgb(var(--c-teal-100) / <alpha-value>)', 700: 'rgb(var(--c-teal-700) / <alpha-value>)' },
+        sky: { 100: 'rgb(var(--c-sky-100) / <alpha-value>)', 700: 'rgb(var(--c-sky-700) / <alpha-value>)' },
+        indigo: { 100: 'rgb(var(--c-indigo-100) / <alpha-value>)', 700: 'rgb(var(--c-indigo-700) / <alpha-value>)' },
+        slate: { 200: 'rgb(var(--c-slate-200) / <alpha-value>)', 700: 'rgb(var(--c-slate-700) / <alpha-value>)' },
+        canvas: 'rgb(var(--c-canvas) / <alpha-value>)',
+        panel: 'rgb(var(--c-panel) / <alpha-value>)',
+        gold: { DEFAULT: 'rgb(var(--c-gold) / <alpha-value>)', soft: 'rgb(var(--c-gold-soft) / <alpha-value>)' },
+        // Fixed white for text on solid accent fills (buttons, badges); does not flip with the theme.
+        onaccent: '#FFFFFF',
+        mint: { 500: '#12b981', 600: '#0e9f6e' },
       },
       fontFamily: {
         display: ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],

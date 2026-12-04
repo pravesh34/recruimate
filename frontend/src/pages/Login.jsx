@@ -90,7 +90,7 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-paper lg:grid lg:grid-cols-2">
       {/* Left: the product's promise over a live WebGL sphere. */}
-      <section className="relative flex min-h-[420px] flex-col justify-between overflow-hidden bg-black p-8 text-white lg:min-h-screen lg:p-12">
+      <section data-theme="dark" className="relative flex min-h-[420px] flex-col justify-between overflow-hidden bg-black p-8 text-white lg:min-h-screen lg:p-12">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[64%] [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" aria-hidden>
           <ScoringHalo className="h-full w-full" labels={false} />
         </div>
@@ -104,7 +104,7 @@ export default function Login() {
           </div>
         </div>
         <div className="relative max-w-[680px] animate-rise">
-          <h1 className="heading-3 bg-gradient-to-r from-white to-[#9B9B9B] bg-clip-text text-transparent sm:heading-2">
+          <h1 className="heading-3 bg-gradient-to-r from-white to-ink-500 bg-clip-text text-transparent sm:heading-2">
             Know why you are not
             <br /> getting the job.
             <br /> Then fix it.

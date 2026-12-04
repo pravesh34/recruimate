@@ -19,6 +19,10 @@ numpy>=1.26
 # hashed embedding fallback. Install with: pip install sentence-transformers
 # sentence-transformers>=3.0
 
+# Optional, large (pulls in torch): natural interviewer voice. Without it the
+# browser's own speech synthesis is used. Install with: pip install pocket-tts
+# pocket-tts>=4.0
+
 # Auth
 bcrypt>=4.0
 bcrypt

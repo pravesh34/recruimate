@@ -138,7 +138,7 @@ export default function SkillGap() {
         />
       ) : (
         <>
-          <section className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#050505]">
+          <section data-theme="dark" className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-panel">
             <GapRoute
               role={roleTitle}
               steps={routeSteps}
@@ -193,7 +193,7 @@ export default function SkillGap() {
                           className={classNames(
                             'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold transition',
                             done
-                              ? 'border-emerald-500 bg-emerald-500 text-white'
+                              ? 'border-emerald-500 bg-emerald-500 text-onaccent'
                               : 'border-ink-200 bg-surface text-ink-500 hover:border-brand-400 hover:text-brand-600',
                           )}
                           aria-label={done ? 'Mark incomplete' : 'Mark complete'}

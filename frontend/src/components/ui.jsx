@@ -1,11 +1,29 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { AlertCircle, AlertTriangle, ArrowUpRight } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ArrowUpRight, Moon, Sun } from 'lucide-react'
 import { classNames, scoreTone } from '../services/utils'
+import { toggleTheme, useTheme } from '../services/theme'
 
 const EASE_OUT = (t) => 1 - Math.pow(1 - t, 4)
 
 function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+}
+
+// Sun / moon button that switches between the dark and the mist-blue light theme.
+export function ThemeToggle({ className = '' }) {
+  const theme = useTheme()
+  const next = theme === 'light' ? 'dark' : 'light'
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      title={`Switch to ${next} mode`}
+      aria-label={`Switch to ${next} mode`}
+      className={classNames('rounded-md p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white', className)}
+    >
+      {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+    </button>
+  )
 }
 
 // Counts from the previous value to the new one on a decelerating curve.
@@ -107,7 +125,7 @@ export function ScoreRing({ score = 0, size = 128, stroke = 10, label = 'match',
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={onDark ? 'rgba(255,255,255,0.14)' : '#272727'} strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" style={{ stroke: onDark ? 'rgba(255,255,255,0.14)' : 'rgb(var(--c-ink-100))' }} strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -355,7 +373,7 @@ export function ConfirmProvider({ children }) {
               <button
                 ref={confirmRef}
                 type="button"
-                className={request.danger ? 'btn bg-red-500 text-white hover:bg-red-400' : 'btn-primary'}
+                className={request.danger ? 'btn bg-red-500 text-onaccent hover:bg-red-400' : 'btn-primary'}
                 onClick={() => close(true)}
               >
                 {request.confirmLabel || 'Confirm'}

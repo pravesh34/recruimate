@@ -208,8 +208,9 @@ export const api = {
   completeInterview: (id) => client.post(`/interviews/${id}/complete`).then((r) => r.data),
   getInterview: (id) => client.get(`/interviews/${id}`).then((r) => r.data),
   listInterviews: () => client.get('/interviews').then((r) => r.data),
-  // Voice (macOS `say` text-to-speech)
+  // Voice (Pocket TTS text-to-speech)
   voiceList: () => client.get('/voice/voices').then((r) => r.data),
+  voiceWarmup: (voice) => client.post('/voice/warmup', null, { params: { voice } }).then((r) => r.data),
   voiceSpeak: (text, voice) =>
     client.post('/voice/tts', { text, voice }, { responseType: 'blob', timeout: 45000 }).then((r) => r.data),
   deleteInterview: (id) => client.delete(`/interviews/${id}`).then((r) => r.data),

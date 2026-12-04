@@ -12,7 +12,7 @@ import {
   Wand2,
 } from 'lucide-react'
 import { MatchField, ScoringHalo } from '../components/scene'
-import { Reveal, TaglineReveal } from '../components/ui'
+import { Reveal, TaglineReveal, ThemeToggle } from '../components/ui'
 
 // Illustrative data for the hero. Labelled as a sample on the page; not a real candidate.
 const SAMPLE = {
@@ -129,6 +129,7 @@ function Nav() {
           ))}
         </div>
         <div className="flex items-center gap-1">
+          <ThemeToggle className="rounded-full p-2" />
           <Link to="/login" className="rounded-full px-3 py-1.5 text-sm text-white/70 transition-colors hover:text-white">
             Log in
           </Link>
@@ -186,7 +187,7 @@ function Hero() {
 
       {/* The Match Field: an interactive sample. */}
       <div className="relative mx-auto mt-10 max-w-6xl px-2 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl border border-white/[0.07] bg-[#050505]">
+        <div data-theme="dark" className="relative overflow-hidden rounded-3xl border border-white/[0.07] bg-panel">
           <MatchField
             data={SAMPLE}
             live={{ score, learned }}
@@ -216,7 +217,7 @@ function Hero() {
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-500 ${
                       on
                         ? 'border-brand-400/50 bg-brand-400/15 text-brand-800'
-                        : 'border-[#F5A524]/40 bg-[#F5A524]/[0.08] text-[#F5C46B] hover:bg-[#F5A524]/15'
+                        : 'border-gold/40 bg-gold/[0.08] text-gold-soft hover:bg-gold/15'
                     }`}
                   >
                     {on ? <Check className="h-3 w-3" /> : <span className="h-2 w-2 rounded-full border border-current" />}
@@ -237,7 +238,7 @@ function ProblemSolution() {
     <section className="mx-auto mt-32 max-w-6xl px-6" aria-labelledby="problem-title">
       <div className="grid gap-12 md:grid-cols-2">
         <Reveal>
-          <p className="caption-3 text-[#F5C46B]">The problem</p>
+          <p className="caption-3 text-gold-soft">The problem</p>
           <h2 id="problem-title" className="heading-4 mt-3 text-white">
             Job posts list what they want. Resumes list what you did. Nobody measures the space between.
           </h2>
@@ -324,10 +325,10 @@ function InterviewShowcase() {
   }
   return (
     <section id="interview" className="mx-auto mt-32 max-w-6xl scroll-mt-28 px-6" aria-labelledby="interview-title">
-      <div className="relative overflow-hidden rounded-3xl border border-white/[0.07] bg-[#050505]">
+      <div data-theme="dark" className="relative overflow-hidden rounded-3xl border border-white/[0.07] bg-panel">
         <div className="grid items-center md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <Reveal className="relative z-10 p-8 sm:p-12">
-            <p className="caption-3 text-[#C9A2FF]">Mock interviews</p>
+            <p className="caption-3 text-violet-700">Mock interviews</p>
             <h2 id="interview-title" className="heading-4 mt-3 text-white sm:heading-3">
               An interviewer that shows its scoring.
             </h2>
@@ -407,7 +408,7 @@ function Faq() {
 function FinalCta() {
   return (
     <section className="mx-auto mt-32 max-w-6xl px-6" aria-labelledby="cta-title">
-      <Reveal className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0A0A0A] px-6 py-16 text-center sm:py-20">
+      <Reveal className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-panel px-6 py-16 text-center sm:py-20">
         <FileSearch className="mx-auto h-6 w-6 text-brand-400" />
         <h2 id="cta-title" className="display-title heading-4 mx-auto mt-5 max-w-[680px] sm:heading-2">
           Find out how close you already are.

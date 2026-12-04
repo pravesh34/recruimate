@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import zlib
 
 from ..schemas import (
     AnswerEvaluation,
@@ -77,6 +78,52 @@ PROBLEM_QUESTIONS = [
         ["What would you check first if only one region were affected?"],
     ),
 ]
+
+
+
+# What the interviewer says between questions. Real interviewers acknowledge an answer briefly and
+# move on; feedback and tips belong in the report after the interview, not in the conversation.
+_ACKNOWLEDGEMENTS = [
+    "Thanks, that's helpful.",
+    "Okay, thanks for walking me through that.",
+    "Got it, that makes sense.",
+    "Thanks, I appreciate the detail.",
+    "Okay, that gives me a good picture.",
+    "Understood, thank you.",
+    "Alright, thanks for explaining that.",
+    "Great, thanks.",
+]
+_SHORT_ACKNOWLEDGEMENTS = [
+    "Okay, thanks.",
+    "Alright, noted.",
+    "Thanks for that.",
+]
+_TRANSITIONS = [
+    "",
+    "Let's move on.",
+    "Okay, next question.",
+    "Let's switch gears a little.",
+    "",
+    "Moving on.",
+]
+
+
+def _pick(options: list[str], seed: str) -> str:
+    return options[zlib.crc32(seed.encode("utf-8")) % len(options)]
+
+
+def interviewer_acknowledgement(answer: str) -> str:
+    """A short, neutral interviewer reaction to an answer (offline mode and LLM fallback)."""
+    answer = (answer or "").strip()
+    words = len(answer.split())
+    return _pick(_SHORT_ACKNOWLEDGEMENTS if words < 25 else _ACKNOWLEDGEMENTS, answer or "empty")
+
+
+def question_transition(question: str, index: int) -> str:
+    """Prefix for the next main question, so the conversation does not jump abruptly."""
+    if index <= 0:
+        return ""
+    return _pick(_TRANSITIONS, f"{index}:{question}")
 
 
 def generate_question_bank(
@@ -232,6 +279,7 @@ def evaluate_answer(
             overall=0,
             feedback="No answer was submitted. In a real interview, say what you know and state your assumptions rather than staying silent.",
             suggestions=["Answer with a structure: context → approach → trade-off → result.", "Rehearse a 60–90 second answer aloud."],
+            reply="No problem, let's keep going.",
         )
 
     length_factor = min(1.0, word_count / 70)
@@ -322,6 +370,7 @@ def evaluate_answer(
         feedback=feedback,
         suggestions=suggestions[:4],
         follow_up=follow_up,
+        reply=interviewer_acknowledgement(answer),
     )
 
 

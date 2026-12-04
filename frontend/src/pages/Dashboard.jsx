@@ -323,9 +323,9 @@ function NextSteps({ stats, hasResume }) {
                 <span
                   className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-4 ring-surface transition-transform group-hover:scale-110 ${
                     isDone
-                      ? 'bg-emerald-500 text-white'
+                      ? 'bg-emerald-500 text-onaccent'
                       : isNext
-                        ? 'bg-brand-600 text-white shadow-[0_0_0_4px_theme(colors.brand.100)]'
+                        ? 'bg-brand-600 text-onaccent shadow-[0_0_0_4px_theme(colors.brand.100)]'
                         : 'border-2 border-ink-300 bg-surface text-ink-500'
                   }`}
                 >
@@ -369,7 +369,7 @@ function MatchFieldPanel({ report, skills }) {
   const missing = (r.missing_skills || []).map((m) => m.skill)
   const data = { role: report.job_title || 'Target role', score: report.overall_score, matched, missing, skills }
   return (
-    <div className="relative -mx-6 -mb-6 mt-8 border-t border-white/[0.06] sm:-mx-10 sm:-mb-10">
+    <div data-theme="dark" className="relative -mx-6 -mb-6 mt-8 rounded-b-2xl border-t border-white/[0.06] bg-panel sm:-mx-10 sm:-mb-10">
       <MatchField
         data={data}
         className="h-[380px] w-full sm:h-[460px]"
@@ -381,7 +381,7 @@ function MatchFieldPanel({ report, skills }) {
             <span className="h-1.5 w-1.5 rounded-full bg-brand-400 shadow-[0_0_8px_2px_rgba(60,155,255,0.7)]" /> {matched.length} matched, bridged
           </span>
           <span className="caption-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-3 py-1 text-ink-700 backdrop-blur">
-            <span className="h-2 w-2 rounded-full border border-[#F5A524]" /> {missing.length} gaps, still out of reach
+            <span className="h-2 w-2 rounded-full border border-gold" /> {missing.length} gaps, still out of reach
           </span>
         </div>
       </div>

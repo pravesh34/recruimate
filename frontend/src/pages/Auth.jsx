@@ -148,7 +148,7 @@ function PreviewAuth({ mode }) {
       </main>
 
       {/* Visual */}
-      <aside aria-hidden className="relative hidden overflow-hidden border-l border-white/[0.06] bg-[#050505] lg:block">
+      <aside aria-hidden data-theme="dark" className="relative hidden overflow-hidden border-l border-white/[0.06] bg-panel lg:block">
         {signup ? (
           <MatchField
             className="absolute inset-0"

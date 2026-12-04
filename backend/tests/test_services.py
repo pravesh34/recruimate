@@ -170,3 +170,26 @@ def test_skill_evidence_ignores_contact_line_and_skill_lists():
     text = "Asha Rao\nasha@example.com | github.com/asha\nSkills\nPython, Git, Docker, React, SQL\n- Wrote pytest suites for the API."
     assert _sentence_evidence(text, "Git") == ""
     assert _sentence_evidence(text, "pytest") == "Wrote pytest suites for the API."
+
+
+def test_mock_interviewer_acknowledges_without_coaching():
+    """Between questions the interviewer only acknowledges; tips stay in the report."""
+    from app.services.interview_service import evaluate_answer, question_transition
+    from app.schemas import InterviewQuestion
+
+    question = InterviewQuestion(id="q1", type="technical", question="How does an index speed up a query?",
+                                 expected_points=["B-tree lookup", "avoids full scan"])
+    evaluation = evaluate_answer(question, "It makes lookups faster.")
+    reply = evaluation.reply.lower()
+    assert reply and len(reply) < 80 and "?" not in reply
+    assert not any(word in reply for word in ("should", "missing", "improve", "score", "expand"))
+    assert evaluation.suggestions  # advice is still recorded for the final report
+    assert question_transition("Any question", 0) == ""
+
+
+def test_llm_coaching_reply_falls_back_to_neutral_acknowledgement():
+    from app.agents.interview_agent import _interviewer_reply
+
+    assert _interviewer_reply("Thanks, that gives me a clear picture.", "Okay.") == "Thanks, that gives me a clear picture."
+    assert _interviewer_reply("Good start, but you should mention indexes next time.", "Okay.") == "Okay."
+    assert _interviewer_reply("Can you say more?", "Okay.") == "Okay."

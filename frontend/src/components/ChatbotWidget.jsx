@@ -88,7 +88,7 @@ export default function ChatbotWidget({ openByDefault = false }) {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-[28px] right-[28px] z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg hover:bg-brand-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+          className="fixed bottom-[28px] right-[28px] z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-onaccent shadow-lg hover:bg-brand-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
           aria-label="Open RecruiMate helper"
           title="RecruiMate helper"
         >
@@ -105,7 +105,7 @@ export default function ChatbotWidget({ openByDefault = false }) {
             {/* Header */}
             <div className="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-3">
               <div className="flex items-center gap-2.5 flex-1">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-600 text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-600 text-onaccent">
                   <Bot className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">

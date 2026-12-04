@@ -16,6 +16,21 @@ from ..schemas import (
 from ..services.interview_service import evaluate_answer, generate_question_bank
 from .base import BaseAgent
 
+# Words that mean the model slipped into coaching mid-interview. A live interviewer only
+# acknowledges the answer; the advice is kept for the report.
+_COACHING_MARKERS = (
+    "you should", "try to", "next time", "make sure", "consider ", "it would be better",
+    "you could have", "you missed", "missing", "improve", "stronger", "/100", "score",
+)
+
+
+def _interviewer_reply(reply: str, fallback: str) -> str:
+    reply = " ".join((reply or "").split())
+    lowered = reply.lower()
+    if not reply or len(reply) > 260 or "?" in reply or any(m in lowered for m in _COACHING_MARKERS):
+        return fallback
+    return reply
+
 
 class InterviewAgent(BaseAgent):
     name = "interview_agent"
@@ -84,7 +99,7 @@ class InterviewAgent(BaseAgent):
             answer=answer[:6000],
         )
         llm_eval, provider, _ = await self._generate(
-            prompt, AnswerEvaluation, system=EVALUATE_SYSTEM, temperature=0.1, max_tokens=1200
+            prompt, AnswerEvaluation, system=EVALUATE_SYSTEM, temperature=0.1, max_tokens=1800
         )
         if not llm_eval:
             return baseline, provider
@@ -94,6 +109,7 @@ class InterviewAgent(BaseAgent):
             llm_eval.overall = self._weighted(llm_eval)
             llm_eval.suggestions = llm_eval.suggestions or baseline.suggestions
             llm_eval.feedback = llm_eval.feedback or baseline.feedback
+            llm_eval.reply = _interviewer_reply(llm_eval.reply, baseline.reply)
             return llm_eval, provider
         # Blend deterministically computed dimensions with the LLM judgement, and
         # always recompute the weighted overall so it cannot be arbitrary.
@@ -113,6 +129,7 @@ class InterviewAgent(BaseAgent):
             llm_eval.suggestions = baseline.suggestions
         if not llm_eval.feedback:
             llm_eval.feedback = baseline.feedback
+        llm_eval.reply = _interviewer_reply(llm_eval.reply, baseline.reply)
         return llm_eval, provider
 
     @staticmethod
@@ -150,7 +167,10 @@ class InterviewAgent(BaseAgent):
             "practice actions for the next week). Only use what is in the transcript."
         )
         generated, _, _ = await self._generate(
-            prompt, _Debrief, system="You are an honest, specific interview coach. Return JSON only.",
+            prompt, _Debrief, system=(
+                "You are a kind, honest and specific interview coach writing the debrief after the "
+                "interview. Be encouraging and constructive, never harsh. Return JSON only."
+            ),
             temperature=0.3, max_tokens=1500,
         )
         if generated is None or not generated.summary.strip():

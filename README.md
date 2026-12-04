@@ -93,8 +93,9 @@ repaired with one retry. Settings → Agent routing shows what each agent is usi
 
 ### Voice mock interviews
 
-The interviewer speaks with a built-in macOS voice (`say`, via `/api/voice/tts`; browser speech synthesis is the
-fallback elsewhere). **Answer by voice** asks for microphone permission and transcribes in the browser (Web
+After each answer the interviewer tells you what worked and what to improve, then asks the next question. It
+speaks with [Kyutai Pocket TTS](https://github.com/kyutai-labs/pocket-tts), running locally on the CPU
+(`pip install pocket-tts`; the model downloads on first use; browser speech synthesis is the fallback). **Answer by voice** asks for microphone permission and transcribes in the browser (Web
 Speech API: Chrome, Edge, Safari); no audio is uploaded.
 
 ### LinkedIn / Indeed job search

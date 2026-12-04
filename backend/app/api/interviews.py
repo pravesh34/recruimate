@@ -24,7 +24,11 @@ from ..schemas import (
     InterviewQuestion,
     JobProfile,
 )
-from ..services.interview_service import build_final_report
+from ..services.interview_service import (
+    build_final_report,
+    interviewer_acknowledgement,
+    question_transition,
+)
 from .deps import get_current_user, get_gateway, iso
 from .schemas import (
     InterviewAnswerRequest,
@@ -126,6 +130,12 @@ def session_to_dict(session: InterviewSession, include_state: bool = False) -> d
     return data
 
 
+def _role_phrase(role: str) -> str:
+    """'Backend Engineer' -> 'Backend Engineer role'; leaves 'Data role' as it is."""
+    role = (role or "").strip() or "target"
+    return role if role.lower().endswith(("role", "position")) else f"{role} role"
+
+
 def _add_message(session: InterviewSession, role: str, content: str, meta: dict | None = None):
     message = InterviewMessage(session_id=session.id, role=role, content=content, meta=meta or {})
     session.messages.append(message)
@@ -224,9 +234,9 @@ async def _start_session(
         session,
         "assistant",
         (
-            f"Welcome. I'll run a short mock interview for **{session.role}**. "
-            "I will ask one question at a time and give feedback at the end. "
-            "Answer as you would in a real interview; it's fine to state assumptions."
+            f"Hi, thanks for joining me today. I'll be interviewing you for the **{_role_phrase(session.role)}**. "
+            "We'll go through a few questions, one at a time. Take your time, and feel free to think out loud. "
+            "You'll get your feedback in a report at the end. Let's get started."
         ),
         {"kind": "intro"},
     )
@@ -360,6 +370,12 @@ async def answer_interview(
     )
     session.provider = provider
 
+    # Acknowledge the answer like an interviewer would before moving on. Scores, feedback and
+    # suggestions are stored for the final report and never spoken during the interview.
+    reply = evaluation.reply.strip() or interviewer_acknowledgement(answer)
+    if reply:
+        _add_message(session, "assistant", reply, {"kind": "feedback", "question_id": asked.id})
+
     completed = False
     if evaluation.follow_up.strip() and not pending_follow_up:
         state["pending_follow_up"] = evaluation.follow_up.strip()
@@ -380,10 +396,11 @@ async def answer_interview(
             completed = True
         else:
             nxt = questions[state["index"]]
+            transition = question_transition(nxt["question"], state["index"])
             _add_message(
                 session,
                 "assistant",
-                nxt["question"],
+                f"{transition} {nxt['question']}".strip(),
                 {"kind": "question", "question_id": nxt.get("id"), "type": nxt.get("type")},
             )
 
@@ -420,8 +437,9 @@ async def answer_interview(
             session,
             "assistant",
             (
-                f"That completes the interview. Average score: **{report.overall_performance:.0f}/100** "
-                f"({report.readiness}). Open the report tab for strengths and next steps."
+                "That's all the questions I had. Thank you for your time today, I enjoyed the conversation. "
+                f"Your report is ready: average score **{report.overall_performance:.0f}/100** ({report.readiness}), "
+                "with strengths and next steps for each answer."
             ),
             {"kind": "summary"},
         )

@@ -11,8 +11,12 @@ import {
   Trash2,
   TriangleAlert,
   Workflow,
+  Moon,
+  Palette,
+  Sun,
 } from 'lucide-react'
 import api, { apiError } from '../services/api'
+import { setTheme, useTheme } from '../services/theme'
 import { classNames, fmtDateTime } from '../services/utils'
 import GatewaySelector from '../components/GatewaySelector'
 import { Badge, ErrorBanner, LoadingBlock, SectionHeading, useConfirm } from '../components/ui'
@@ -190,6 +194,8 @@ export default function Settings() {
           </div>
         </div>
       </div>
+
+      <AppearanceCard />
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -385,5 +391,44 @@ export default function Settings() {
         <RefreshCw className="h-3 w-3" /> RecruiMate v1.0 · candidate-side preparation only · no automatic job applications
       </p>
     </div>
+  )
+}
+
+
+// Dark or the mist-blue light theme; saved in this browser.
+function AppearanceCard() {
+  const theme = useTheme()
+  const options = [
+    { value: 'dark', label: 'Dark', icon: Moon },
+    { value: 'light', label: 'Light', icon: Sun },
+  ]
+  return (
+    <section className="card card-pad">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <Palette className="h-4 w-4" />
+          </span>
+          <SectionHeading title="Appearance" description="Dark, or a soft mist-blue light theme. Saved in this browser." />
+        </div>
+        <div role="radiogroup" aria-label="Theme" className="inline-flex rounded-lg border border-ink-200 bg-ink-50 p-1">
+          {options.map(({ value, label, icon: Icon }) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={theme === value}
+              onClick={() => setTheme(value)}
+              className={classNames(
+                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                theme === value ? 'bg-surface text-ink-900 shadow-card' : 'text-ink-500 hover:text-ink-800',
+              )}
+            >
+              <Icon className="h-4 w-4" /> {label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
   )
 }

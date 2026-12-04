@@ -228,6 +228,7 @@ class AnswerEvaluation(BaseModel):
     feedback: str = ""
     suggestions: list[str] = Field(default_factory=list)
     follow_up: str = ""
+    reply: str = ""  # what the interviewer says back to the candidate
 
 
 class InterviewReport(BaseModel):

@@ -28,7 +28,7 @@ function StartScreen({ analyses, onStart, creating, error, selected, setSelected
   return (
     <div className="grid gap-6 xl:grid-cols-3">
       <div className="space-y-6 xl:col-span-2">
-        <div className="relative isolate overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0D0D0D]/80 p-6 backdrop-blur-xl sm:p-10">
+        <div data-theme="dark" className="relative isolate overflow-hidden rounded-3xl border border-white/[0.08] bg-panel p-6 sm:p-10">
           {/* The interviewer: RecruiMate's scoring halo, one arc per scoring dimension. */}
           <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-full opacity-30 md:w-[44%] md:opacity-100">
             <ScoringHalo className="h-full w-full" labels={false} />
@@ -41,13 +41,12 @@ function StartScreen({ analyses, onStart, creating, error, selected, setSelected
               </span>
               Your interviewer is ready
             </p>
-            <h2 className="heading-4 mt-3 bg-gradient-to-r from-white to-[#9B9B9B] bg-clip-text text-transparent sm:heading-3">
+            <h2 className="heading-4 mt-3 bg-gradient-to-r from-white to-ink-500 bg-clip-text text-transparent sm:heading-3">
               Practise the conversation,
               <br /> not just the answers.
             </h2>
             <p className="body-6 mt-3 max-w-sm text-white/60">
-              One question at a time, scored as you go. Stop whenever you like.
-            </p>
+              One question at a time, like a real interview. Your scores and feedback arrive in a report at the end.</p>
             <div className="mt-6 flex flex-wrap gap-2">
               {[
                 ['One question at a time', MessageIcon],
@@ -488,7 +487,7 @@ export default function MockInterview() {
             <InterviewChat session={session} onAnswer={answer} busy={busy} evaluation={evaluation} />
           </div>
           <div className="space-y-4">
-            <div className="relative h-56 overflow-hidden rounded-2xl border border-white/[0.08] bg-black" aria-live="polite">
+            <div data-theme="dark" className="relative h-56 overflow-hidden rounded-2xl border border-white/[0.08] bg-black" aria-live="polite">
               <div aria-hidden className="pointer-events-none absolute inset-0">
                 <ScoringHalo
                   className="h-full w-full"
