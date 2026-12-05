@@ -68,6 +68,10 @@ The interview works like a real call:
 The interviewer behaves like an interviewer, not a coach: no scores or tips during the conversation. Prefer
 typing? Click **Type** above the answer box.
 
+**Camera.** During an interview your own camera (a laptop's built-in one or a USB webcam, on
+Windows or macOS) shows beside the chat. Allow it when the browser asks. The video stays in your
+browser and is never recorded or sent. With no camera, the panel asks you to connect a webcam.
+
 **Interviewer voice.** Set `TTS_ENGINE` in `.env`:
 
 | `TTS_ENGINE` | What you hear |
@@ -140,6 +144,7 @@ All settings live in `.env` (copy `.env.example`). The ones people change most:
 - **Pocket TTS not installed:** the interviewer uses your computer's voice automatically.
 - **First spoken line is slow:** Pocket TTS loads its model the first time (it downloads once). `./r.sh` warms it up in advance.
 - **No sound when the interview starts:** browsers block audio until you click on the page once.
+- **Camera blocked or busy on Windows:** check Settings > Privacy & security > Camera, close apps such as Teams or Zoom, then reload.
 - **Microphone blocked:** allow it from the address bar, or click **Type** to answer by keyboard.
 - **Firefox:** it has no speech recognition, so the interview opens in typing mode.
 - **Typing while the mic is on:** the mic pauses so your edits are not overwritten. Click **Resume mic** to keep talking.
