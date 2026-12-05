@@ -20,6 +20,7 @@ import api, { apiError } from '../services/api'
 import PoolJobPicker from '../components/PoolJobPicker'
 import { SCORE_DIMENSIONS, classNames, fmtDate, fmtDateTime, scoreTone } from '../services/utils'
 import InterviewChat from '../components/InterviewChat'
+import CameraBlock from '../components/CameraBlock'
 import { ScoringHalo } from '../components/scene'
 import { CategoryRadar } from '../components/SkillChart'
 import { Badge, EmptyState, ErrorBanner, LoadingBlock, ProgressBar, ScoreRing, SectionHeading, StatCard, useConfirm } from '../components/ui'
@@ -487,23 +488,10 @@ export default function MockInterview() {
             <InterviewChat session={session} onAnswer={answer} busy={busy} evaluation={evaluation} />
           </div>
           <div className="space-y-4">
-            <div data-theme="dark" className="relative h-56 overflow-hidden rounded-2xl border border-white/[0.08] bg-black" aria-live="polite">
-              <div aria-hidden className="pointer-events-none absolute inset-0">
-                <ScoringHalo
-                  className="h-full w-full"
-                  labels={false}
-                  busy={busy}
-                  scores={evaluation ? SCORE_DIMENSIONS.map((d) => (evaluation.scores || evaluation)[d.key]) : null}
-                />
-              </div>
-              <div className="absolute inset-x-0 bottom-0 flex items-center justify-between p-3">
-                <span className="caption-3 text-white">Interviewer</span>
-                <span className="caption-5 inline-flex items-center gap-1.5 rounded-md bg-white/10 px-2 py-1 text-white/80 backdrop-blur">
-                  <span className={classNames('h-1.5 w-1.5 rounded-full', busy ? 'animate-pulse bg-amber-300' : 'bg-emerald-400')} />
-                  {busy ? 'Evaluating your answer' : 'Listening'}
-                </span>
-              </div>
-            </div>
+            <CameraBlock
+              busy={busy}
+              scores={evaluation ? SCORE_DIMENSIONS.map((d) => (evaluation.scores || evaluation)[d.key]) : null}
+            />
             <div className="card card-pad">
               <SectionHeading title="Session" />
               <div className="space-y-3 text-xs">
